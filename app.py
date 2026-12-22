@@ -303,7 +303,7 @@ def list_exercises():
     if error:
         return jsonify(error=error[0]), error[1]
     custom_rows = get_db().execute(
-        "SELECT category, name FROM custom_exercises WHERE user_id = ? ORDER BY name COLLATE NOCASE",
+        "SELECT category, name FROM custom_exercises WHERE user_id = ? ORDER BY LOWER(name), name",
         (user_id,),
     ).fetchall()
     custom_by_category = {}

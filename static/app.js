@@ -16,6 +16,9 @@ let planPickerActive = false;
 let planEditMode = false;
 let onboardingComplete = true;
 let profileEditMode = false;
+let savedProfile = null;
+let profileSaving = false;
+let profileLoading = null;
 
 const weekdays = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
 const targetLabels = { chest: "грудь", shoulders: "плечи", triceps: "трицепс", biceps: "бицепс", abs: "пресс", quads: "квадрицепсы", calves: "икры", upperback: "верх спины", lats: "широчайшие", glutes: "ягодицы", hamstrings: "бицепс бедра" };
@@ -277,7 +280,7 @@ function switchTab(tabName) {
   if (tabName === "workouts") loadWeeklyPlan();
   if (tabName === "history") loadHistory();
   if (tabName === "stats") loadHistory();
-  if (tabName === "profile") loadProfile();
+  if (tabName === "profile" && !savedProfile) loadProfile();
 }
 
 document.querySelectorAll(".nav-item").forEach((button) => button.addEventListener("click", () => switchTab(button.dataset.tab)));
@@ -413,9 +416,20 @@ function renderStatistics(workouts) {
   document.querySelector("#last-workout-stats").textContent = lastWorkout ? `${lastWorkout.date}: ${lastWorkout.exercises.length} упражнений` : "Добавь тренировку, чтобы увидеть статистику.";
 }
 
-async function loadProfile() {
-  try {
-    const profile = await api("/api/profile");
+function loadProfile() {
+  if (profileLoading) return profileLoading;
+  profileLoading = api("/api/profile").then((profile) => {
+    savedProfile = profile;
+    renderProfile(profile);
+    return true;
+  }).catch((error) => {
+    showError(error);
+    return false;
+  }).finally(() => { profileLoading = null; });
+  return profileLoading;
+}
+
+function renderProfile(profile) {
     const name = profile.name || [profile.first_name, profile.last_name].filter(Boolean).join(" ") || "Профиль Telegram";
     document.querySelector("#profile-name").textContent = name;
     document.querySelector("#profile-username").textContent = `${profile.age ? `Возраст ${profile.age}` : "Возраст не указан"}${profile.username ? ` · @${profile.username}` : ""}`;
@@ -444,8 +458,7 @@ async function loadProfile() {
       profileEditMode = false;
     }
     setProfileMode(profileEditMode, complete);
-    if (complete) await loadNutrition();
-  } catch (error) { showError(error); }
+    if (complete) loadNutrition();
 }
 
 function setProfileMode(editing, complete) {
@@ -457,25 +470,66 @@ function setProfileMode(editing, complete) {
   document.querySelector("#cancel-profile-edit").hidden = !complete || !editing;
 }
 
-document.querySelector("#edit-profile").addEventListener("click", () => setProfileMode(true, true));
-document.querySelector("#cancel-profile-edit").addEventListener("click", () => loadProfile());
+document.querySelector("#edit-profile").addEventListener("click", () => {
+  document.querySelector("#profile-status").textContent = "";
+  setProfileMode(true, true);
+});
+document.querySelector("#cancel-profile-edit").addEventListener("click", () => {
+  if (savedProfile && !profileSaving) {
+    renderProfile(savedProfile);
+    document.querySelector("#profile-status").textContent = "";
+  }
+});
+
+function normalizeWeight(input, optional = false) {
+  const raw = input.value.trim().replace(",", ".");
+  if (!raw && optional) return "";
+  if (!/^\d+(\.\d{1,2})?$/.test(raw) || Number(raw) < 20 || Number(raw) > 500) {
+    input.setCustomValidity("Укажи вес от 20 до 500 кг, например 75,5.");
+    input.reportValidity();
+    return null;
+  }
+  input.setCustomValidity("");
+  return raw;
+}
+
+for (const selector of ["#profile-weight", "#profile-target-weight"]) {
+  const input = document.querySelector(selector);
+  input.addEventListener("input", () => input.setCustomValidity(""));
+}
 
 document.querySelector("#profile-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (profileSaving) return;
+  const form = event.currentTarget;
   const message = document.querySelector("#profile-status");
+  const weight = normalizeWeight(document.querySelector("#profile-weight"));
+  if (weight === null) return;
+  const targetWeight = normalizeWeight(document.querySelector("#profile-target-weight"), true);
+  if (targetWeight === null) return;
+  const payload = {
+    name: document.querySelector("#profile-display-name").value.trim(),
+    gender: document.querySelector("#profile-gender").value,
+    age: document.querySelector("#profile-age").value,
+    activity_level: document.querySelector("#nutrition-activity").value,
+    weight_kg: weight,
+    height_cm: document.querySelector("#profile-height").value,
+    target_weight_kg: targetWeight,
+    goal: savedProfile?.goal || "",
+  };
+  profileSaving = true;
+  const controls = [...form.querySelectorAll("input, select, button")];
+  controls.forEach((control) => { control.disabled = true; });
+  message.textContent = "Сохраняем…";
   try {
-    await api("/api/profile", { method: "PUT", body: JSON.stringify({
-      name: document.querySelector("#profile-display-name").value,
-      gender: document.querySelector("#profile-gender").value,
-      age: document.querySelector("#profile-age").value,
-      activity_level: document.querySelector("#nutrition-activity").value,
-      weight_kg: document.querySelector("#profile-weight").value,
-      height_cm: document.querySelector("#profile-height").value,
-      target_weight_kg: document.querySelector("#profile-target-weight").value,
-    }) });
-    await loadProfile();
-    message.textContent = "Профиль сохранён.";
+    await api("/api/profile", { method: "PUT", body: JSON.stringify(payload) });
+    const refreshed = await loadProfile();
+    message.textContent = refreshed ? "Профиль сохранён." : "Профиль сохранён. Обнови страницу, чтобы увидеть изменения.";
   } catch (error) { message.textContent = error.message; }
+  finally {
+    profileSaving = false;
+    controls.forEach((control) => { control.disabled = false; });
+  }
 });
 
 async function loadNutrition() {

@@ -76,7 +76,7 @@ CATALOG = [
     ("cardio", "Кардио", ["cardio"], [
         ("Бег", "running"),
         ("Беговая дорожка", "treadmill-running"),
-        ("Велосипед", "cycling"),
+        ("Велотренажёр", "cycling"),
         ("Гребной тренажёр", "rowing-machine"),
     ]),
     ("glutes", "Ягодицы", ["glutes", "hamstrings"], [
@@ -100,6 +100,53 @@ CATALOG = [
         ("Подъём на носки в тренажёре", "machine-calf-raise"),
     ]),
 ]
+
+EXTRA_EXERCISES = {
+    "biceps": [
+        ("Сгибание гантелей стоя", "alternating-dumbbell-curl"),
+        ("Сгибание гантелей на наклонной скамье", "incline-dumbbell-curl"),
+        ("Сгибание рук обратным хватом", "reverse-curl"),
+    ],
+    "triceps": [
+        ("Разгибание рук с верхнего блока из-за головы", "cable-overhead-triceps-extension"),
+        ("Отжимания узким упором", "diamond-push-up"),
+    ],
+    "shoulders": [
+        ("Жим гантелей сидя", "dumbbell-shoulder-press"),
+        ("Подъём гантелей перед собой", "dumbbell-front-raise"),
+    ],
+    "abs": [("Мёртвый жук", "dead-bug")],
+    "traps": [
+        ("Шраги на блоке", "cable-shrug"),
+        ("Тяга каната к лицу", "face-pulls"),
+        ("Фермерская прогулка", "farmers-walk"),
+        ("Тяга к подбородку на блоке", "cable-upright-row"),
+    ],
+    "cardio": [
+        ("Скакалка", "jump-rope"),
+        ("Эллиптический тренажёр", "elliptical"),
+        ("Бёрпи", "burpees"),
+        ("Прыжки с разведением рук и ног", "jumping-jacks"),
+    ],
+    "glutes": [
+        ("Ягодичный мостик с гантелью", "dumbbell-hip-thrust"),
+        ("Отведение ноги назад на блоке", "cable-glute-kickback"),
+        ("Болгарские выпады", "bulgarian-split-squat"),
+    ],
+    "forearms": [
+        ("Разгибание кистей со штангой", "reverse-wrist-curl"),
+        ("Удержание блинов пальцами", "plate-pinch-hold"),
+        ("Кистевой ролик", "wrist-roller"),
+        ("Обратное сгибание рук", "reverse-curl"),
+    ],
+    "calves": [
+        ("Подъём на носки в жиме ногами", "leg-press-calf-raise"),
+        ("Подъём на носки в машине Смита", "smith-machine-calf-raise"),
+        ("Подъём на носки с гантелями", "dumbbell-calf-raise"),
+    ],
+}
+for key, _, _, exercises in CATALOG:
+    exercises.extend(EXTRA_EXERCISES.get(key, []))
 
 EXERCISE_CATEGORIES = [
     {"id": key, "name": title, "exercises": [(name, muscles) for name, _ in exercises]}

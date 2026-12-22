@@ -77,7 +77,8 @@ EXERCISE_IMAGE_FILES = json.loads((BASE_DIR / "exercise_images.json").read_text(
 
 def exercise_image_url(name):
     files = EXERCISE_IMAGE_FILES.get(EXERCISE_IMAGE_SLUGS.get(name), {})
-    return {"start": files.get("start") or files.get("main"), "peak": files.get("peak")}
+    return {"start": files.get("start") or files.get("main"), "peak": files.get("peak"),
+            "preview": files.get("preview")}
 
 
 def public_exercise(name, muscles, custom=False):

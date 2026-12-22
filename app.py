@@ -637,6 +637,35 @@ def rest_timer():
     return jsonify(deadline_ms=deadline)
 
 
+def workout_achievements(db, user_id, exercises):
+    """Compare each exercise with its best previously saved workout."""
+    combined = {}
+    for name, sets, _notes, _superset in exercises:
+        combined.setdefault(name, []).extend(sets)
+    results = []
+    for name, sets in combined.items():
+        previous = db.execute(
+            """SELECT w.id, MAX(s.weight) AS weight, SUM(s.weight * s.reps) AS volume
+               FROM workouts w JOIN exercises e ON e.workout_id = w.id
+               JOIN sets s ON s.exercise_id = e.id
+               WHERE w.user_id = ? AND e.name = ? GROUP BY w.id""",
+            (user_id, name),
+        ).fetchall()
+        weight = max((item["weight"] for item in previous), default=0)
+        volume = sum(reps * kg for reps, kg in sets)
+        old_volume = max((item["volume"] for item in previous), default=0)
+        current_weight = max(kg for _reps, kg in sets)
+        records = []
+        if previous:
+            for metric, old, new in (("weight", weight, current_weight), ("volume", old_volume, volume)):
+                if new > old and not math.isclose(new, old, rel_tol=1e-9, abs_tol=1e-9):
+                    records.append({"metric": metric, "previous": old, "current": new})
+        results.append({"name": name, "kind": "first" if not previous else "record" if records else "saved",
+                        "sets": len(sets), "reps": sum(reps for reps, _kg in sets),
+                        "weight": current_weight, "volume": volume, "records": records})
+    return results
+
+
 @app.post("/api/workouts")
 @app.put("/api/workouts/<int:workout_id>")
 def create_workout(workout_id=None):
@@ -677,6 +706,7 @@ def create_workout(workout_id=None):
         return jsonify(error="Проверьте упражнения, повторы и вес."), 400
 
     db = get_db()
+    achievements = workout_achievements(db, user_id, normalized) if workout_id is None else []
     if workout_id is None:
         workout_id = insert_and_get_id(
             db,
@@ -706,7 +736,7 @@ def create_workout(workout_id=None):
             [(exercise_id, reps, weight, index) for index, (reps, weight) in enumerate(sets)],
         )
     db.commit()
-    return jsonify(id=workout_id), status
+    return jsonify(id=workout_id, achievements=achievements), status
 
 
 if __name__ == "__main__":

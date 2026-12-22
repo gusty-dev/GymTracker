@@ -23,6 +23,10 @@ let profileLoading = null;
 let editingWorkoutId = null;
 let restDeadline = 0;
 let historyWorkouts = [];
+let resultItems = [];
+let resultIndex = 0;
+let resultFromCatalog = false;
+let entryStartedAt = 0;
 
 const weekdays = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
 const targetLabels = { chest: "грудь", shoulders: "плечи", triceps: "трицепс", biceps: "бицепс", abs: "пресс", quads: "квадрицепсы", calves: "икры", upperback: "верх спины", lats: "широчайшие", glutes: "ягодицы", hamstrings: "бицепс бедра", traps: "трапеция", forearms: "предплечья", cardio: "выносливость" };
@@ -169,6 +173,7 @@ function openCategory(categoryId) {
 }
 
 function selectLibraryExercise(exercise) {
+  entryStartedAt = Date.now();
   selectedExercise = exercise;
   recordPlanMode = planPickerActive;
   const detail = document.querySelector("#selected-exercise");
@@ -238,7 +243,7 @@ document.querySelector("#finish-exercise").addEventListener("click", async (even
   const error = document.querySelector("#exercise-log-error");
   button.disabled = true;
   try {
-    await api("/api/workouts", { method: "POST", body: JSON.stringify({
+    const response = await api("/api/workouts", { method: "POST", body: JSON.stringify({
       date: document.querySelector("#exercise-log-date").value,
       time: document.querySelector("#exercise-log-time").value,
       exercises: [{
@@ -252,7 +257,7 @@ document.querySelector("#finish-exercise").addEventListener("click", async (even
     closeLibraryRecord();
     switchTab("history");
     await loadHistory();
-    showSuccess(`${selectedExercise.name}: упражнение записано.`);
+    showWorkoutResults(response.achievements, true);
   } catch (requestError) {
     error.textContent = requestError.message;
   } finally {
@@ -751,6 +756,7 @@ function dateForWeekday(weekday) {
 }
 
 function openWorkoutForm({ weekday = null, planned = [], workout = null } = {}) {
+  entryStartedAt = Date.now();
   editingWorkoutId = workout?.id ?? null;
   document.querySelector("#workout-form-title").textContent = workout ? "Изменить тренировку" : "Записать тренировку";
   document.querySelector('#workout-form [type="submit"]').textContent = workout ? "Сохранить изменения" : "Сохранить тренировку";
@@ -828,16 +834,92 @@ document.querySelector("#workout-form").addEventListener("submit", async (event)
   submit.disabled = true;
   try {
     const path = editingWorkoutId === null ? "/api/workouts" : `/api/workouts/${editingWorkoutId}`;
-    await api(path, { method: editingWorkoutId === null ? "POST" : "PUT", body: JSON.stringify({ date: document.querySelector("#workout-date").value, time: document.querySelector("#workout-time").value, exercises }) });
+    const response = await api(path, { method: editingWorkoutId === null ? "POST" : "PUT", body: JSON.stringify({ date: document.querySelector("#workout-date").value, time: document.querySelector("#workout-time").value, exercises }) });
     if (editingWorkoutId === null && [...exerciseList.querySelectorAll(".complete-set")].some((button) => !button.classList.contains("completed"))) startTimer();
     const wasEditing = editingWorkoutId !== null;
     document.querySelector("#workout-error").textContent = "";
     dialog.close();
     switchTab("history");
     await loadHistory();
-    showSuccess(wasEditing ? "Изменения сохранены." : "Тренировка сохранена.");
+    if (wasEditing) showSuccess("Изменения сохранены.");
+    else showWorkoutResults(response.achievements, false);
   } catch (error) { document.querySelector("#workout-error").textContent = error.message; }
   finally { submit.disabled = false; }
+});
+
+const resultDialog = document.querySelector("#workout-result");
+const trophyIcon = `<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M13 5h22v5h7v5c0 7-4 11-11 13-2 3-4 5-7 5s-6-2-8-5C9 26 5 22 5 15v-5h8zm0 9H9v1c0 5 2 8 6 10-1-3-2-7-2-11zm22 0c0 4-1 8-2 11 4-2 6-5 6-10v-1zM21 31h6v7h7v5H14v-5h7z"/></svg>`;
+const checkIcon = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 25l10 10L40 12" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const resultNumber = (value) => Number(value).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+
+function showWorkoutResults(items, fromCatalog) {
+  if (!items?.length) { showSuccess("Тренировка сохранена."); return; }
+  resultItems = items;
+  resultIndex = 0;
+  resultFromCatalog = fromCatalog;
+  const seconds = Math.max(0, Math.floor((Date.now() - entryStartedAt) / 1000));
+  document.querySelector("#result-entry-time").textContent = `Время заполнения · ${Math.floor(seconds / 60)} мин ${seconds % 60} сек`;
+  renderWorkoutResult();
+  resultDialog.showModal();
+}
+
+function renderWorkoutResult() {
+  const item = resultItems[resultIndex];
+  const first = item.kind === "first";
+  const record = item.kind === "record";
+  resultDialog.dataset.kind = item.kind;
+  document.querySelector("#result-symbol").innerHTML = first || record ? trophyIcon : checkIcon;
+  document.querySelector("#result-title").textContent = first ? "Первый результат!" : record ? "Новый рекорд!" : "Сохранено!";
+  document.querySelector("#result-name").textContent = item.name;
+  const records = document.querySelector("#result-records");
+  records.replaceChildren();
+  records.hidden = !first && !record;
+  if (first || record) {
+    const heading = document.createElement("strong");
+    heading.textContent = first ? "◎  Первый результат в упражнении" : "🏆  Личные рекорды";
+    records.append(heading);
+    for (const entry of item.records) {
+      const row = document.createElement("div");
+      row.className = "result-record-row";
+      const label = document.createElement("span");
+      const unit = "кг";
+      label.textContent = entry.metric === "weight" ? "Максимальный вес" : "Объём упражнения";
+      const previous = document.createElement("small");
+      previous.textContent = `Было: ${resultNumber(entry.previous)} ${unit}`;
+      label.append(previous);
+      const value = document.createElement("b");
+      value.textContent = `${resultNumber(entry.current)} ${unit}`;
+      row.append(label, value);
+      records.append(row);
+    }
+  }
+  const metrics = document.querySelector("#result-metrics");
+  metrics.replaceChildren();
+  for (const [value, label] of [[item.sets, "подходов"], [`${resultNumber(item.weight)} кг`, "макс. вес"],
+    [item.reps, "повторов"], [`${resultNumber(item.volume)} кг`, "объём"]]) {
+    const cell = document.createElement("div");
+    const number = document.createElement("strong");
+    const caption = document.createElement("small");
+    number.textContent = value;
+    caption.textContent = label;
+    cell.append(number, caption);
+    metrics.append(cell);
+  }
+  const more = resultIndex < resultItems.length - 1;
+  document.querySelector("#result-done").textContent = more ? `Далее (${resultIndex + 1}/${resultItems.length})` : "Готово";
+  document.querySelector("#result-add").hidden = more;
+}
+
+document.querySelector("#result-done").addEventListener("click", () => {
+  if (resultIndex < resultItems.length - 1) { resultIndex++; renderWorkoutResult(); }
+  else resultDialog.close();
+});
+document.querySelector("#result-back").addEventListener("click", () => resultDialog.close());
+document.querySelector("#result-add").addEventListener("click", () => {
+  resultDialog.close();
+  if (!resultFromCatalog) document.querySelector("#back-categories").click();
+  switchTab("exercises");
+  window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
 async function initialize() {

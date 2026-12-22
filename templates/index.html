@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/static/workout-tools.css?v=3">
   <link rel="stylesheet" href="/static/category-art.css?v=6">
   <link rel="stylesheet" href="/static/workout-record.css?v=1">
+  <link rel="stylesheet" href="/static/workout-result.css?v=2">
 </head>
 <body>
   <main class="app">
@@ -117,6 +118,24 @@
     <div class="rest-adjust"><button type="button" id="timer-minus" aria-label="Уменьшить на 15 секунд">−15</button><button type="button" id="timer-plus" aria-label="Увеличить на 15 секунд">+15</button><button type="button" id="timer-stop" aria-label="Остановить таймер">×</button></div>
   </aside>
 
+  <dialog id="workout-result" aria-labelledby="result-title">
+    <div class="result-page">
+      <button type="button" id="result-back" class="record-back" aria-label="Закрыть результат">‹</button>
+      <div class="result-content">
+        <div class="result-symbol" id="result-symbol" aria-hidden="true"></div>
+        <h2 id="result-title"></h2>
+        <p id="result-name" class="result-name"></p>
+        <div id="result-records" class="result-records" hidden></div>
+        <div id="result-metrics" class="result-metrics"></div>
+        <p id="result-entry-time" class="result-entry-time"></p>
+      </div>
+      <div class="result-actions">
+        <button type="button" id="result-done" class="primary">Готово</button>
+        <button type="button" id="result-add" class="result-add">Добавить ещё упражнение</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="workout-dialog">
     <form id="workout-form">
       <div class="dialog-head"><div><p class="eyebrow">ИСТОРИЯ</p><h2 id="workout-form-title">Записать тренировку</h2></div><button type="button" id="close-form" class="close" aria-label="Закрыть">×</button></div>
@@ -191,6 +210,6 @@
       </svg>
     </div>
   </template>
-  <script src="/static/app.js?v=21"></script>
+  <script src="/static/app.js?v=23"></script>
 </body>
 </html>

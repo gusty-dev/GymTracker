@@ -120,7 +120,30 @@ def finish_tile(tile):
     small = small.filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.MinFilter(11))
     keep = small.resize(tile.size, Image.Resampling.BILINEAR)
     keep = keep.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(2))
-    tile.putalpha(ImageChops.multiply(alpha, keep))
+    # Retain nearby dark equipment, which can fall below the figure threshold.
+    nearby = bright.resize((100, 90), Image.Resampling.BOX)
+    nearby = nearby.filter(ImageFilter.MaxFilter(15)).resize(tile.size, Image.Resampling.BILINEAR)
+    nearby = nearby.filter(ImageFilter.GaussianBlur(5))
+    candidate = gray.point(lambda p: max(0, min(255, (p - 25) * 255 // 18)))
+    candidate = ImageChops.multiply(candidate, alpha.point(lambda p: 255 if p > 40 else 0))
+    nearby = ImageChops.multiply(nearby, candidate)
+    # Exclude the studio floor below the figure's feet.
+    box = bright.getbbox()
+    if box:
+        floor = max(box[1], box[3] - max(12, (box[3] - box[1]) // 12))
+        ImageDraw.Draw(nearby).rectangle((0, floor, tile.width, tile.height), fill=0)
+    mask = ImageChops.lighter(ImageChops.multiply(alpha, keep), nearby)
+    tile.putalpha(mask)
+    # Lift dark neutral tones so black plates and dumbbells remain visible.
+    pixels = tile.load()
+    for y in range(tile.height):
+        for x in range(tile.width):
+            r, g, b, a = pixels[x, y]
+            if not a or max(r, g, b) - min(r, g, b) > 18:
+                continue
+            l = .2126*r + .7152*g + .0722*b
+            lift = 34 * max(0, min(1, (110-l)/55))
+            pixels[x, y] = (min(255, int(r+lift)), min(255, int(g+lift)), min(255, int(b+lift)), a)
     box = tile.getchannel("A").getbbox()
     if not box:
         return tile

@@ -95,7 +95,7 @@ function exerciseArtwork(exercise, muscles, mode = "card") {
   wrapper.className = mode === "detail" ? "exercise-art-pair" : "exercise-artwork";
   for (const [index, url] of urls.entries()) {
     const image = document.createElement("img");
-    image.src = url;
+    image.src = mode === "card" ? `${url}?v=2` : url;
     image.alt = `${exercise.name}: ${index === 0 ? "положение в движении" : "начало упражнения"}`;
     image.loading = "lazy";
     image.onerror = () => {

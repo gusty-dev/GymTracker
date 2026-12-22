@@ -6,6 +6,7 @@ import os
 import sqlite3
 import threading
 import time
+import uuid
 from datetime import date
 from pathlib import Path
 from urllib.parse import parse_qsl
@@ -244,6 +245,12 @@ def init_db():
         );
         CREATE INDEX IF NOT EXISTS planned_exercises_user_day
             ON planned_exercises(user_id, weekday, position);
+        CREATE TABLE IF NOT EXISTS rest_jobs (
+            user_id TEXT PRIMARY KEY,
+            job_id TEXT NOT NULL,
+            deadline_ms BIGINT NOT NULL,
+            next_attempt_ms BIGINT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS profiles (
             user_id TEXT PRIMARY KEY,
             name TEXT NOT NULL DEFAULT '',
@@ -279,6 +286,8 @@ def init_db():
         ("age", "INTEGER"),
         ("activity_level", "INTEGER"),
         ("target_weight_kg", "REAL"),
+        ("rest_enabled", "INTEGER NOT NULL DEFAULT 1"),
+        ("rest_seconds", "INTEGER NOT NULL DEFAULT 90"),
     ):
         if DATABASE_URL:
             db.execute(f"ALTER TABLE profiles ADD COLUMN IF NOT EXISTS {column} {definition}")
@@ -489,7 +498,7 @@ def get_profile():
                (user_id, str(telegram_user.get("first_name", ""))[:80]))
     db.commit()
     row = db.execute(
-        "SELECT name, gender, age, activity_level, weight_kg, height_cm, target_weight_kg, goal FROM profiles WHERE user_id = ?", (user_id,)
+        "SELECT name, gender, age, activity_level, weight_kg, height_cm, target_weight_kg, goal, rest_enabled, rest_seconds FROM profiles WHERE user_id = ?", (user_id,)
     ).fetchone()
     return jsonify({
         "first_name": telegram_user.get("first_name", ""),
@@ -503,6 +512,8 @@ def get_profile():
         "height_cm": row["height_cm"] if row else None,
         "target_weight_kg": row["target_weight_kg"] if row else None,
         "goal": row["goal"] if row else "",
+        "rest_enabled": bool(row["rest_enabled"]),
+        "rest_seconds": row["rest_seconds"],
     })
 
 
@@ -521,6 +532,10 @@ def update_profile():
         height = float(payload["height_cm"]) if payload.get("height_cm") not in (None, "") else None
         target_weight = float(payload["target_weight_kg"]) if payload.get("target_weight_kg") not in (None, "") else None
         goal = str(payload.get("goal", "")).strip()[:200]
+        rest_enabled = int(bool(payload.get("rest_enabled", True)))
+        rest_seconds = int(payload.get("rest_seconds", 90))
+        if not 15 <= rest_seconds <= 900:
+            return jsonify(error="Время отдыха должно быть от 15 до 900 секунд."), 400
         if not name or len(name) > 80 or gender not in ("male", "female"):
             return jsonify(error="Укажи имя и выбери пол."), 400
         if age is None or not 13 <= age <= 100:
@@ -536,8 +551,8 @@ def update_profile():
     except (ValueError, TypeError, OverflowError):
         return jsonify(error="Проверь вес и рост."), 400
     get_db().execute("""
-        INSERT INTO profiles(user_id, name, gender, age, activity_level, weight_kg, height_cm, target_weight_kg, goal, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        INSERT INTO profiles(user_id, name, gender, age, activity_level, weight_kg, height_cm, target_weight_kg, goal, rest_enabled, rest_seconds, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
         ON CONFLICT(user_id) DO UPDATE SET
             name = excluded.name,
             gender = excluded.gender,
@@ -547,8 +562,10 @@ def update_profile():
             height_cm = excluded.height_cm,
             target_weight_kg = excluded.target_weight_kg,
             goal = excluded.goal,
+            rest_enabled = excluded.rest_enabled,
+            rest_seconds = excluded.rest_seconds,
             updated_at = CURRENT_TIMESTAMP
-    """, (user_id, name, gender, age, activity_level, weight, height, target_weight, goal))
+    """, (user_id, name, gender, age, activity_level, weight, height, target_weight, goal, rest_enabled, rest_seconds))
     get_db().commit()
     return jsonify(ok=True)
 
@@ -620,8 +637,67 @@ def list_workouts():
     return jsonify(workouts)
 
 
+@app.get("/api/workouts/previous")
+def previous_workout_sets():
+    user_id, error = authenticated_user()
+    if error:
+        return jsonify(error=error[0]), error[1]
+    name = request.args.get("name", "").strip()
+    before = request.args.get("before", "")
+    try:
+        date.fromisoformat(before)
+    except ValueError:
+        return jsonify(error="Укажите корректную дату."), 400
+    if not name or len(name) > 100:
+        return jsonify(sets=[])
+    db = get_db()
+    exercise = db.execute("""
+        SELECT e.id FROM exercises e JOIN workouts w ON w.id = e.workout_id
+        WHERE w.user_id = ? AND e.name = ? AND w.workout_date < ?
+        ORDER BY w.workout_date DESC, w.id DESC, e.position DESC LIMIT 1
+    """, (user_id, name, before)).fetchone()
+    if not exercise:
+        return jsonify(sets=[])
+    sets = db.execute(
+        "SELECT reps, weight FROM sets WHERE exercise_id = ? ORDER BY position",
+        (exercise["id"],),
+    ).fetchall()
+    return jsonify(sets=[dict(item) for item in sets])
+
+
+@app.route("/api/rest-timer", methods=["GET", "PUT", "DELETE"])
+def rest_timer():
+    user_id, error = authenticated_user()
+    if error:
+        return jsonify(error=error[0]), error[1]
+    db = get_db()
+    if request.method == "GET":
+        row = db.execute("SELECT deadline_ms FROM rest_jobs WHERE user_id = ?", (user_id,)).fetchone()
+        return jsonify(deadline_ms=row["deadline_ms"] if row else 0)
+    if request.method == "DELETE":
+        db.execute("DELETE FROM rest_jobs WHERE user_id = ?", (user_id,))
+        db.commit()
+        return jsonify(deadline_ms=0)
+    payload = request.get_json(silent=True) or {}
+    try:
+        seconds = int(payload.get("seconds", 90))
+        if not 1 <= seconds <= 900:
+            raise ValueError
+    except (TypeError, ValueError, OverflowError):
+        return jsonify(error="Некорректное время таймера."), 400
+    deadline = int(time.time() * 1000) + seconds * 1000
+    db.execute("""
+        INSERT INTO rest_jobs(user_id, job_id, deadline_ms, next_attempt_ms) VALUES (?, ?, ?, ?)
+        ON CONFLICT(user_id) DO UPDATE SET job_id = excluded.job_id,
+            deadline_ms = excluded.deadline_ms, next_attempt_ms = excluded.next_attempt_ms
+    """, (user_id, str(uuid.uuid4()), deadline, deadline))
+    db.commit()
+    return jsonify(deadline_ms=deadline)
+
+
 @app.post("/api/workouts")
-def create_workout():
+@app.put("/api/workouts/<int:workout_id>")
+def create_workout(workout_id=None):
     user_id, error = authenticated_user()
     if error:
         return jsonify(error=error[0]), error[1]
@@ -659,11 +735,25 @@ def create_workout():
         return jsonify(error="Проверьте упражнения, повторы и вес."), 400
 
     db = get_db()
-    workout_id = insert_and_get_id(
-        db,
-        "INSERT INTO workouts(user_id, workout_date, workout_time) VALUES (?, ?, ?)",
-        (user_id, workout_date, workout_time),
-    )
+    if workout_id is None:
+        workout_id = insert_and_get_id(
+            db,
+            "INSERT INTO workouts(user_id, workout_date, workout_time) VALUES (?, ?, ?)",
+            (user_id, workout_date, workout_time),
+        )
+        status = 201
+    else:
+        existing = db.execute(
+            "SELECT id FROM workouts WHERE id = ? AND user_id = ?", (workout_id, user_id)
+        ).fetchone()
+        if not existing:
+            return jsonify(error="Тренировка не найдена."), 404
+        db.execute(
+            "UPDATE workouts SET workout_date = ?, workout_time = ? WHERE id = ? AND user_id = ?",
+            (workout_date, workout_time, workout_id, user_id),
+        )
+        db.execute("DELETE FROM exercises WHERE workout_id = ?", (workout_id,))
+        status = 200
     for exercise_index, (name, sets, notes, is_superset) in enumerate(normalized):
         exercise_id = insert_and_get_id(db,
             "INSERT INTO exercises(workout_id, name, position, notes, is_superset) VALUES (?, ?, ?, ?, ?)",
@@ -674,7 +764,7 @@ def create_workout():
             [(exercise_id, reps, weight, index) for index, (reps, weight) in enumerate(sets)],
         )
     db.commit()
-    return jsonify(id=workout_id), 201
+    return jsonify(id=workout_id), status
 
 
 if __name__ == "__main__":

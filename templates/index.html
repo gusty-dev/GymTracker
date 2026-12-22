@@ -6,7 +6,8 @@
   <meta name="theme-color" content="#100d18">
   <title>GymTracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=11">
+  <link rel="stylesheet" href="/static/style.css?v=12">
+  <link rel="stylesheet" href="/static/workout-tools.css?v=1">
 </head>
 <body>
   <main class="app">
@@ -32,6 +33,7 @@
             <h4>Данные тренировки</h4>
             <div class="date-time-fields"><label class="field-label">Дата<input id="exercise-log-date" type="date" required></label><label class="field-label">Время<input id="exercise-log-time" type="time" required></label></div>
             <div class="section-head sets-title"><h3>Подходы</h3><button type="button" id="exercise-log-add-set" class="add-set-inline">＋</button></div>
+            <p class="muted set-help">Нажми ✓ после подхода, чтобы запустить отдых.</p>
             <div id="exercise-log-sets" class="sets detail-sets"></div>
             <label class="field-label detail-notes-label">Заметки<textarea id="exercise-log-notes" rows="3" maxlength="1000" placeholder="Техника, самочувствие, комментарии…"></textarea></label>
             <label class="superset-toggle"><input id="exercise-log-superset" type="checkbox"><span>Суперсет</span></label>
@@ -87,6 +89,12 @@
         <label class="field-label" for="profile-height">Рост, см<input id="profile-height" type="number" min="80" max="250" step="1" required placeholder="Например, 180"></label>
         <label class="field-label" for="profile-target-weight">Желаемый вес, кг<input id="profile-target-weight" type="text" inputmode="decimal" placeholder="Необязательно"></label>
         <label class="field-label" for="nutrition-activity">Уровень активности<select id="nutrition-activity" required><option value="">Выбери уровень активности</option><option value="1">Лёгкий (1–3 тренировки/нед.)</option><option value="2">Умеренный (3–5 тренировок/нед.)</option><option value="3">Активный (6–7 тренировок/нед.)</option></select></label>
+        <fieldset class="rest-settings">
+          <legend>Таймер отдыха</legend>
+          <label class="superset-toggle"><input id="rest-enabled" type="checkbox" checked><span>Автозапуск после подхода</span></label>
+          <label class="field-label" for="rest-seconds">Длительность, секунд</label>
+          <div class="rest-adjust"><button type="button" id="rest-minus" aria-label="Уменьшить на 15 секунд">−</button><input id="rest-seconds" type="number" min="15" max="900" step="15" value="90" required><button type="button" id="rest-plus" aria-label="Увеличить на 15 секунд">＋</button></div>
+        </fieldset>
         <button type="submit" class="primary">Сохранить профиль</button>
         <button type="button" id="cancel-profile-edit" class="secondary cancel-profile-edit" hidden>Отмена</button>
         <p id="profile-status" class="inline-status" role="status"></p>
@@ -103,10 +111,16 @@
   </nav>
   <footer class="app-credit"><a href="https://repdb.co" target="_blank" rel="nofollow noopener">Exercise data by RepDB (repdb.co)</a></footer>
 
+  <aside id="rest-timer" class="rest-timer" hidden aria-label="Таймер отдыха">
+    <div><small>Отдых</small><strong id="rest-clock" role="timer">1:30</strong></div>
+    <div class="rest-adjust"><button type="button" id="timer-minus" aria-label="Уменьшить на 15 секунд">−15</button><button type="button" id="timer-plus" aria-label="Увеличить на 15 секунд">+15</button><button type="button" id="timer-stop" aria-label="Остановить таймер">×</button></div>
+  </aside>
+
   <dialog id="workout-dialog">
     <form id="workout-form">
-      <div class="dialog-head"><div><p class="eyebrow">ИСТОРИЯ</p><h2>Записать тренировку</h2></div><button type="button" id="close-form" class="close" aria-label="Закрыть">×</button></div>
+      <div class="dialog-head"><div><p class="eyebrow">ИСТОРИЯ</p><h2 id="workout-form-title">Записать тренировку</h2></div><button type="button" id="close-form" class="close" aria-label="Закрыть">×</button></div>
       <label class="field-label" for="workout-date">Дата</label><input id="workout-date" type="date" required>
+      <label class="field-label" for="workout-time">Время</label><input id="workout-time" type="time">
       <div id="exercises"></div>
       <button type="button" id="add-exercise" class="secondary">＋ Добавить упражнение</button>
       <button type="submit" class="primary save">Сохранить тренировку</button>
@@ -123,7 +137,10 @@
         <svg class="body-figure" viewBox="0 0 180 270" role="img" aria-label="Схема мышц спереди"><g class="bones"><path d="M90 37V145M90 58L51 65 36 111M90 58L129 65 144 111M90 145L68 211 63 258M90 145L112 211 117 258"/><path d="M75 65L90 73 105 65M78 93L90 99 102 93M82 119L90 123 98 119M51 65L63 82M129 65L117 82M68 211L79 221M112 211L101 221"/></g><g class="muscles"><path data-muscle="chest" d="M58 68Q72 61 87 72L85 96Q69 99 57 87Z M93 72Q108 61 122 68L123 87Q111 99 95 96Z"/><path data-muscle="shoulders" d="M56 65Q45 62 43 76L53 87 61 78Z M124 65Q135 62 137 76L127 87 119 78Z"/><path data-muscle="biceps" d="M48 83Q40 91 42 106L50 109 56 88Z M132 83Q140 91 138 106L130 109 124 88Z"/><path data-muscle="abs" d="M82 99L98 99 102 135 90 141 78 135Z"/><path data-muscle="quads" d="M69 147Q80 143 87 151L80 199 67 207 61 190Z M93 151Q100 143 111 147L119 190 113 207 100 199Z"/><path data-muscle="calves" d="M66 211L79 215 75 247 65 253 61 241Z M101 215L114 211 119 241 115 253 105 247Z"/></g></svg>
         <svg class="body-figure back" viewBox="0 0 180 270" role="img" aria-label="Схема мышц сзади"><g class="bones"><path d="M90 37V145M90 58L51 65 36 111M90 58L129 65 144 111M90 145L68 211 63 258M90 145L112 211 117 258"/><path d="M75 65L90 73 105 65M78 93L90 99 102 93M82 119L90 123 98 119M51 65L63 82M129 65L117 82M68 211L79 221M112 211L101 221"/></g><g class="muscles"><path data-muscle="upperback" d="M76 66L90 73 104 66 119 80 109 102 90 110 71 102 61 80Z"/><path data-muscle="lats" d="M67 83L78 91 84 120 72 133 62 111Z M113 83L102 91 96 120 108 133 118 111Z"/><path data-muscle="triceps" d="M48 82Q39 90 42 106L49 111 56 88Z M132 82Q141 90 138 106L131 111 124 88Z"/><path data-muscle="glutes" d="M72 135Q90 128 108 135L111 151Q101 160 90 156 79 160 69 151Z"/><path data-muscle="hamstrings" d="M69 157L86 158 79 201 67 207 61 187Z M94 158L111 157 119 187 113 207 101 201Z"/><path data-muscle="calves" d="M66 211L79 215 75 247 65 253 61 241Z M101 215L114 211 119 241 115 253 105 247Z"/></g></svg></div><div class="muscle-legend"><i></i> Основная нагрузка</div></div>
       <div class="sets-head"><span>Подходы</span><span>Повторы</span><span>Вес, кг</span><span></span></div>
+      <p class="muted set-help">✓ отмечает подход и запускает отдых.</p>
       <div class="sets"></div><button type="button" class="add-set">＋ Подход</button>
+      <label class="field-label">Заметки<textarea class="workout-exercise-notes" rows="2" maxlength="1000"></textarea></label>
+      <label class="superset-toggle"><input class="workout-exercise-superset" type="checkbox"><span>Суперсет</span></label>
     </article>
   </template>
   <script id="exercise-catalog" type="application/json">{{ exercise_catalog|tojson }}</script>
@@ -173,6 +190,6 @@
       </svg>
     </div>
   </template>
-  <script src="/static/app.js?v=11"></script>
+  <script src="/static/app.js?v=12"></script>
 </body>
 </html>

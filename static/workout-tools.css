@@ -1,0 +1,60 @@
+.rest-settings {
+  min-width: 0;
+  margin: 8px 0;
+  padding: 12px;
+  border: 1px solid #49385e;
+  border-radius: 12px;
+}
+.rest-settings legend { padding: 0 5px; font-weight: 700; }
+.rest-adjust { display: flex; align-items: center; gap: 7px; }
+.rest-adjust button, .complete-set, .edit-workout {
+  border: 1px solid #594475;
+  border-radius: 9px;
+  background: #30223f;
+  color: #e2ceff;
+  cursor: pointer;
+  font: inherit;
+}
+.rest-adjust button { min-width: 34px; min-height: 34px; }
+.rest-settings .rest-adjust input { width: 90px; margin: 0; text-align: center; }
+.rest-timer {
+  position: fixed;
+  z-index: 8;
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(94%, 440px);
+  padding: 10px 13px;
+  border: 1px solid #8060ac;
+  border-radius: 15px;
+  background: #261a37;
+  box-shadow: 0 5px 24px #0007;
+}
+.rest-timer small, .rest-timer strong { display: block; }
+.rest-timer small { color: #c5b0df; }
+.rest-timer strong { font-size: 23px; font-variant-numeric: tabular-nums; }
+dialog .rest-timer {
+  position: sticky;
+  top: 0;
+  bottom: auto;
+  left: auto;
+  transform: none;
+  width: 100%;
+  margin-bottom: 12px;
+}
+.set-row, .detail-sets .set-row, .sets-head {
+  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) 30px 25px;
+  gap: 5px;
+}
+.sets-head span:last-child { grid-column: span 2; }
+.complete-set { min-height: 32px; padding: 0; }
+.complete-set.completed { background: #49366a; color: #fff; border-color: #c9a5ff; }
+.set-row input::placeholder { color: #ad9cbe; opacity: .65; }
+.workout-date { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.edit-workout { padding: 5px 9px; font-size: 12px; }
+.workout-exercise-notes { width: 100%; margin-top: 6px; }
+.set-help { margin: 4px 0 8px; font-size: 11px; }

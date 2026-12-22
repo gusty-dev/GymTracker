@@ -84,6 +84,7 @@ async function loadReminderSettings() {
       ? { method: "PUT", body: JSON.stringify({ timezone }) } : {});
     document.querySelector("#reminder-enabled").checked = settings.enabled;
     document.querySelector("#reminder-period").value = settings.period;
+    document.querySelector("#weekly-report-enabled").checked = settings.weekly_enabled;
     document.querySelector("#reminder-timezone").textContent = `Часовой пояс · ${settings.timezone}`;
     reminderSettingsLoaded = true;
   } catch (error) {
@@ -733,6 +734,7 @@ document.querySelector("#profile-form").addEventListener("submit", async (event)
         await api("/api/reminders", { method: "PUT", body: JSON.stringify({
           enabled: document.querySelector("#reminder-enabled").checked,
           period: document.querySelector("#reminder-period").value,
+          weekly_enabled: document.querySelector("#weekly-report-enabled").checked,
         }) });
       } catch (error) {
         message.textContent = `Профиль сохранён. Напоминания: ${error.message}`;

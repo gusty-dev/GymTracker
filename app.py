@@ -173,6 +173,13 @@ def init_db():
             sent INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (user_id, local_date)
         );
+        CREATE TABLE IF NOT EXISTS weekly_report_deliveries (
+            user_id TEXT NOT NULL,
+            week_start TEXT NOT NULL,
+            next_attempt_ms BIGINT NOT NULL DEFAULT 0,
+            sent INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (user_id, week_start)
+        );
         CREATE TABLE IF NOT EXISTS profiles (
             user_id TEXT PRIMARY KEY,
             name TEXT NOT NULL DEFAULT '',
@@ -194,6 +201,7 @@ def init_db():
         ("planned_exercises", "plan_sets", "TEXT NOT NULL DEFAULT '[]'"),
         ("planned_exercises", "notes", "TEXT NOT NULL DEFAULT ''"),
         ("planned_exercises", "is_superset", "INTEGER NOT NULL DEFAULT 0"),
+        ("reminder_preferences", "weekly_enabled", "INTEGER NOT NULL DEFAULT 1"),
     ):
         if DATABASE_URL:
             db.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {definition}")
@@ -453,10 +461,16 @@ def reminder_preferences():
                 return jsonify(error="Проверь настройку напоминаний."), 400
             db.execute("UPDATE reminder_preferences SET enabled = ? WHERE user_id = ?",
                        (int(payload["enabled"]), user_id))
+        if "weekly_enabled" in payload:
+            if not isinstance(payload["weekly_enabled"], bool):
+                return jsonify(error="Проверь настройку недельного отчёта."), 400
+            db.execute("UPDATE reminder_preferences SET weekly_enabled = ? WHERE user_id = ?",
+                       (int(payload["weekly_enabled"]), user_id))
     db.commit()
-    row = db.execute("SELECT timezone, enabled, period FROM reminder_preferences WHERE user_id = ?",
+    row = db.execute("SELECT timezone, enabled, period, weekly_enabled FROM reminder_preferences WHERE user_id = ?",
                      (user_id,)).fetchone()
-    return jsonify(timezone=row["timezone"], enabled=bool(row["enabled"]), period=row["period"])
+    return jsonify(timezone=row["timezone"], enabled=bool(row["enabled"]), period=row["period"],
+                   weekly_enabled=bool(row["weekly_enabled"]))
 
 
 @app.get("/api/profile")

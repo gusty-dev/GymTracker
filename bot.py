@@ -8,20 +8,23 @@ from telegram.ext import Application, CallbackQueryHandler, CommandHandler, Cont
 from rest_jobs import initialize_jobs, run_rest_worker
 from bot_reports import all_time_stats, last_workout, visit_count, weekly_plan, workout_csv
 from workout_reminders import run_workout_reminders
+from weekly_reports import run_weekly_reports
 
 load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 WEBAPP_URL = os.getenv("WEBAPP_URL")
 rest_worker = None
 workout_worker = None
+weekly_worker = None
 WEEKDAYS = ("Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье")
 
 
 async def start_rest_worker(application):
-    global rest_worker, workout_worker
+    global rest_worker, workout_worker, weekly_worker
     await asyncio.to_thread(initialize_jobs)
     rest_worker = asyncio.create_task(run_rest_worker(application.bot))
     workout_worker = asyncio.create_task(run_workout_reminders(application.bot))
+    weekly_worker = asyncio.create_task(run_weekly_reports(application.bot))
     await application.bot.set_my_commands([
         BotCommand("start", "Открыть GymTracker"),
         BotCommand("history", "Посещения за 7 дней"),
@@ -35,7 +38,7 @@ async def start_rest_worker(application):
 
 
 async def stop_rest_worker(application):
-    tasks = [task for task in (rest_worker, workout_worker) if task]
+    tasks = [task for task in (rest_worker, workout_worker, weekly_worker) if task]
     for task in tasks:
         task.cancel()
     if tasks:

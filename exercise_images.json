@@ -1,0 +1,277 @@
+{
+  "ab-wheel-rollout": {
+    "start": "/static/exercises/ab-wheel-rollout-start.webp",
+    "peak": "/static/exercises/ab-wheel-rollout-peak.webp"
+  },
+  "arnold-press": {
+    "start": "/static/exercises/arnold-press-start.webp",
+    "peak": "/static/exercises/arnold-press-peak.webp"
+  },
+  "banded-glute-bridge": {
+    "start": "/static/exercises/banded-glute-bridge-start.webp",
+    "peak": "/static/exercises/banded-glute-bridge-peak.webp"
+  },
+  "barbell-calf-raise": {
+    "start": "/static/exercises/barbell-calf-raise-start.webp",
+    "peak": "/static/exercises/barbell-calf-raise-peak.webp"
+  },
+  "barbell-curl": {
+    "start": "/static/exercises/barbell-curl-start.webp",
+    "peak": "/static/exercises/barbell-curl-peak.webp"
+  },
+  "barbell-row": {
+    "start": "/static/exercises/barbell-row-start.webp",
+    "peak": "/static/exercises/barbell-row-peak.webp"
+  },
+  "barbell-wrist-curl": {
+    "start": "/static/exercises/barbell-wrist-curl-start.webp",
+    "peak": "/static/exercises/barbell-wrist-curl-peak.webp"
+  },
+  "bench-press": {
+    "start": "/static/exercises/bench-press-start.webp",
+    "peak": "/static/exercises/bench-press-peak.webp"
+  },
+  "bodyweight-squat": {
+    "start": "/static/exercises/bodyweight-squat-start.webp",
+    "peak": "/static/exercises/bodyweight-squat-peak.webp"
+  },
+  "bulgarian-split-squat": {
+    "start": "/static/exercises/bulgarian-split-squat-start.webp",
+    "peak": "/static/exercises/bulgarian-split-squat-peak.webp"
+  },
+  "cable-crunch": {
+    "start": "/static/exercises/cable-crunch-start.webp",
+    "peak": "/static/exercises/cable-crunch-peak.webp"
+  },
+  "cable-curl": {
+    "start": "/static/exercises/cable-curl-start.webp",
+    "peak": "/static/exercises/cable-curl-peak.webp"
+  },
+  "cable-fly": {
+    "start": "/static/exercises/cable-fly-start.webp",
+    "peak": "/static/exercises/cable-fly-peak.webp"
+  },
+  "cable-lateral-raise": {
+    "start": "/static/exercises/cable-lateral-raise-start.webp",
+    "peak": "/static/exercises/cable-lateral-raise-peak.webp"
+  },
+  "cable-wrist-curl": {
+    "start": "/static/exercises/cable-wrist-curl-start.webp",
+    "peak": "/static/exercises/cable-wrist-curl-peak.webp"
+  },
+  "chest-press-machine": {
+    "start": "/static/exercises/chest-press-machine-start.webp",
+    "peak": "/static/exercises/chest-press-machine-peak.webp"
+  },
+  "chest-supported-dumbbell-shrug": {
+    "start": "/static/exercises/chest-supported-dumbbell-shrug-start.webp",
+    "peak": "/static/exercises/chest-supported-dumbbell-shrug-peak.webp"
+  },
+  "close-grip-bench-press": {
+    "start": "/static/exercises/close-grip-bench-press-start.webp",
+    "peak": "/static/exercises/close-grip-bench-press-peak.webp"
+  },
+  "concentration-curl": {
+    "start": "/static/exercises/concentration-curl-start.webp",
+    "peak": "/static/exercises/concentration-curl-peak.webp"
+  },
+  "crunches": {
+    "start": "/static/exercises/crunches-start.webp",
+    "peak": "/static/exercises/crunches-peak.webp"
+  },
+  "cycling": {
+    "main": "/static/exercises/cycling-main.webp"
+  },
+  "db-bench-press": {
+    "start": "/static/exercises/db-bench-press-start.webp",
+    "peak": "/static/exercises/db-bench-press-peak.webp"
+  },
+  "db-fly": {
+    "start": "/static/exercises/db-fly-start.webp",
+    "peak": "/static/exercises/db-fly-peak.webp"
+  },
+  "db-lunge": {
+    "start": "/static/exercises/db-lunge-start.webp",
+    "peak": "/static/exercises/db-lunge-peak.webp"
+  },
+  "db-reverse-wrist-curl": {
+    "start": "/static/exercises/db-reverse-wrist-curl-start.webp",
+    "peak": "/static/exercises/db-reverse-wrist-curl-peak.webp"
+  },
+  "db-shrug": {
+    "start": "/static/exercises/db-shrug-start.webp",
+    "peak": "/static/exercises/db-shrug-peak.webp"
+  },
+  "deadlift": {
+    "start": "/static/exercises/deadlift-start.webp",
+    "peak": "/static/exercises/deadlift-peak.webp"
+  },
+  "decline-push-up": {
+    "start": "/static/exercises/decline-push-up-start.webp",
+    "peak": "/static/exercises/decline-push-up-peak.webp"
+  },
+  "dips": {
+    "start": "/static/exercises/dips-start.webp",
+    "peak": "/static/exercises/dips-peak.webp"
+  },
+  "dumbbell-reverse-fly": {
+    "start": "/static/exercises/dumbbell-reverse-fly-start.webp",
+    "peak": "/static/exercises/dumbbell-reverse-fly-peak.webp"
+  },
+  "dumbbell-wrist-curl": {
+    "start": "/static/exercises/dumbbell-wrist-curl-start.webp",
+    "peak": "/static/exercises/dumbbell-wrist-curl-peak.webp"
+  },
+  "glute-bridge": {
+    "start": "/static/exercises/glute-bridge-start.webp",
+    "peak": "/static/exercises/glute-bridge-peak.webp"
+  },
+  "hammer-curl": {
+    "start": "/static/exercises/hammer-curl-start.webp",
+    "peak": "/static/exercises/hammer-curl-peak.webp"
+  },
+  "hip-thrust": {
+    "start": "/static/exercises/hip-thrust-start.webp",
+    "peak": "/static/exercises/hip-thrust-peak.webp"
+  },
+  "hyperextension-hold-bench": {
+    "main": "/static/exercises/hyperextension-hold-bench-main.webp"
+  },
+  "incline-bench-press": {
+    "start": "/static/exercises/incline-bench-press-start.webp",
+    "peak": "/static/exercises/incline-bench-press-peak.webp"
+  },
+  "lat-pulldown": {
+    "start": "/static/exercises/lat-pulldown-start.webp",
+    "peak": "/static/exercises/lat-pulldown-peak.webp"
+  },
+  "lateral-raise": {
+    "start": "/static/exercises/lateral-raise-start.webp",
+    "peak": "/static/exercises/lateral-raise-peak.webp"
+  },
+  "leg-curl": {
+    "start": "/static/exercises/leg-curl-start.webp",
+    "peak": "/static/exercises/leg-curl-peak.webp"
+  },
+  "leg-extension": {
+    "start": "/static/exercises/leg-extension-start.webp",
+    "peak": "/static/exercises/leg-extension-peak.webp"
+  },
+  "leg-press": {
+    "start": "/static/exercises/leg-press-start.webp",
+    "peak": "/static/exercises/leg-press-peak.webp"
+  },
+  "lying-leg-raise": {
+    "start": "/static/exercises/lying-leg-raise-start.webp",
+    "peak": "/static/exercises/lying-leg-raise-peak.webp"
+  },
+  "lying-tricep-extension": {
+    "start": "/static/exercises/lying-tricep-extension-start.webp",
+    "peak": "/static/exercises/lying-tricep-extension-peak.webp"
+  },
+  "machine-calf-raise": {
+    "start": "/static/exercises/machine-calf-raise-start.webp",
+    "peak": "/static/exercises/machine-calf-raise-peak.webp"
+  },
+  "ohp": {
+    "start": "/static/exercises/ohp-start.webp",
+    "peak": "/static/exercises/ohp-peak.webp"
+  },
+  "overhead-tricep-extension": {
+    "start": "/static/exercises/overhead-tricep-extension-start.webp",
+    "peak": "/static/exercises/overhead-tricep-extension-peak.webp"
+  },
+  "plank": {
+    "main": "/static/exercises/plank-main.webp"
+  },
+  "preacher-curl": {
+    "start": "/static/exercises/preacher-curl-start.webp",
+    "peak": "/static/exercises/preacher-curl-peak.webp"
+  },
+  "pull-up": {
+    "start": "/static/exercises/pull-up-start.webp",
+    "peak": "/static/exercises/pull-up-peak.webp"
+  },
+  "push-up": {
+    "start": "/static/exercises/push-up-start.webp",
+    "peak": "/static/exercises/push-up-peak.webp"
+  },
+  "reverse-crunches": {
+    "start": "/static/exercises/reverse-crunches-start.webp",
+    "peak": "/static/exercises/reverse-crunches-peak.webp"
+  },
+  "romanian-deadlift": {
+    "start": "/static/exercises/romanian-deadlift-start.webp",
+    "peak": "/static/exercises/romanian-deadlift-peak.webp"
+  },
+  "rowing-machine": {
+    "start": "/static/exercises/rowing-machine-start.webp",
+    "peak": "/static/exercises/rowing-machine-peak.webp"
+  },
+  "running": {
+    "main": "/static/exercises/running-main.webp"
+  },
+  "seated-cable-row": {
+    "start": "/static/exercises/seated-cable-row-start.webp",
+    "peak": "/static/exercises/seated-cable-row-peak.webp"
+  },
+  "seated-calf-raise": {
+    "start": "/static/exercises/seated-calf-raise-start.webp",
+    "peak": "/static/exercises/seated-calf-raise-peak.webp"
+  },
+  "seated-dumbbell-curl": {
+    "start": "/static/exercises/seated-dumbbell-curl-start.webp",
+    "peak": "/static/exercises/seated-dumbbell-curl-peak.webp"
+  },
+  "shrug": {
+    "start": "/static/exercises/shrug-start.webp",
+    "peak": "/static/exercises/shrug-peak.webp"
+  },
+  "single-arm-db-row": {
+    "start": "/static/exercises/single-arm-db-row-start.webp",
+    "peak": "/static/exercises/single-arm-db-row-peak.webp"
+  },
+  "single-leg-calf-raise": {
+    "start": "/static/exercises/single-leg-calf-raise-start.webp",
+    "peak": "/static/exercises/single-leg-calf-raise-peak.webp"
+  },
+  "single-leg-glute-bridge": {
+    "start": "/static/exercises/single-leg-glute-bridge-start.webp",
+    "peak": "/static/exercises/single-leg-glute-bridge-peak.webp"
+  },
+  "single-leg-hip-thrust": {
+    "start": "/static/exercises/single-leg-hip-thrust-start.webp",
+    "peak": "/static/exercises/single-leg-hip-thrust-peak.webp"
+  },
+  "smith-machine-shrug": {
+    "start": "/static/exercises/smith-machine-shrug-start.webp",
+    "peak": "/static/exercises/smith-machine-shrug-peak.webp"
+  },
+  "squat": {
+    "start": "/static/exercises/squat-start.webp",
+    "peak": "/static/exercises/squat-peak.webp"
+  },
+  "standing-calf-raise": {
+    "start": "/static/exercises/standing-calf-raise-start.webp",
+    "peak": "/static/exercises/standing-calf-raise-peak.webp"
+  },
+  "straight-arm-pulldown": {
+    "start": "/static/exercises/straight-arm-pulldown-start.webp",
+    "peak": "/static/exercises/straight-arm-pulldown-peak.webp"
+  },
+  "treadmill-running": {
+    "main": "/static/exercises/treadmill-running-main.webp"
+  },
+  "tricep-pushdown": {
+    "start": "/static/exercises/tricep-pushdown-start.webp",
+    "peak": "/static/exercises/tricep-pushdown-peak.webp"
+  },
+  "upright-row": {
+    "start": "/static/exercises/upright-row-start.webp",
+    "peak": "/static/exercises/upright-row-peak.webp"
+  },
+  "v-bar-tricep-pushdown": {
+    "start": "/static/exercises/v-bar-tricep-pushdown-start.webp",
+    "peak": "/static/exercises/v-bar-tricep-pushdown-peak.webp"
+  }
+}

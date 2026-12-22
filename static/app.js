@@ -24,8 +24,19 @@ let restDeadline = 0;
 let historyWorkouts = [];
 
 const weekdays = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
-const targetLabels = { chest: "грудь", shoulders: "плечи", triceps: "трицепс", biceps: "бицепс", abs: "пресс", quads: "квадрицепсы", calves: "икры", upperback: "верх спины", lats: "широчайшие", glutes: "ягодицы", hamstrings: "бицепс бедра" };
-const categoryMuscles = { chest: ["chest"], back: ["lats", "upperback"], shoulders: ["shoulders"], biceps: ["biceps"], triceps: ["triceps"], legs: ["quads", "hamstrings", "glutes", "calves"], abs: ["abs"] };
+const targetLabels = { chest: "грудь", shoulders: "плечи", triceps: "трицепс", biceps: "бицепс", abs: "пресс", quads: "квадрицепсы", calves: "икры", upperback: "верх спины", lats: "широчайшие", glutes: "ягодицы", hamstrings: "бицепс бедра", traps: "трапеция", forearms: "предплечья", cardio: "выносливость" };
+const categoryMuscles = { chest: ["chest"], back: ["lats", "upperback"], shoulders: ["shoulders"], biceps: ["biceps"], triceps: ["triceps"], legs: ["quads", "hamstrings", "glutes", "calves"], abs: ["abs"], traps: ["upperback"], cardio: [], glutes: ["glutes"], forearms: [], calves: ["calves"] };
+function categoryArtwork(category) {
+  const holder = document.createElement("span");
+  holder.className = "category-anatomy";
+  const image = document.createElement("img");
+  image.src = `/static/category-images/${category.id}.png`;
+  image.alt = "";
+  image.loading = "lazy";
+  image.onerror = () => holder.replaceChildren(makeMuscleFigure(musclesForCategory(category.id)));
+  holder.append(image);
+  return holder;
+}
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -105,7 +116,7 @@ function renderCategories() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "category-card";
-    button.append(makeMuscleFigure(musclesForCategory(category.id)));
+    button.append(categoryArtwork(category));
     const copy = document.createElement("span");
     copy.className = "category-copy";
     copy.innerHTML = `<strong>${escapeHtml(category.name)}</strong><small>${category.exercises.length} упражнений</small>`;

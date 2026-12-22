@@ -70,107 +70,14 @@ class PostgresConnection:
     def close(self):
         self.connection.close()
 
-EXERCISE_CATEGORIES = [
-    {"id": "chest", "name": "Грудь", "exercises": [
-        ("Жим лёжа", ["chest", "triceps", "shoulders"]),
-        ("Жим гантелей лёжа", ["chest", "triceps", "shoulders"]),
-        ("Жим на наклонной скамье", ["chest", "shoulders", "triceps"]),
-        ("Отжимания", ["chest", "triceps", "shoulders"]),
-        ("Сведения в кроссовере", ["chest"]),
-    ]},
-    {"id": "back", "name": "Спина", "exercises": [
-        ("Подтягивания", ["lats", "upperback", "biceps"]),
-        ("Тяга верхнего блока", ["lats", "biceps"]),
-        ("Тяга штанги в наклоне", ["upperback", "lats", "biceps"]),
-        ("Горизонтальная тяга блока", ["lats", "upperback", "biceps"]),
-        ("Становая тяга", ["hamstrings", "glutes", "upperback", "lats"]),
-    ]},
-    {"id": "shoulders", "name": "Плечи", "exercises": [
-        ("Жим над головой", ["shoulders", "triceps"]),
-        ("Разведения гантелей в стороны", ["shoulders"]),
-        ("Разведения гантелей в наклоне", ["upperback", "shoulders"]),
-        ("Тяга к подбородку", ["shoulders", "biceps"]),
-        ("Шраги", ["upperback"]),
-    ]},
-    {"id": "biceps", "name": "Бицепс", "exercises": [
-        ("Сгибание рук со штангой", ["biceps"]),
-        ("Сгибание гантелей молотком", ["biceps"]),
-        ("Сгибание гантелей сидя", ["biceps"]),
-    ]},
-    {"id": "triceps", "name": "Трицепс", "exercises": [
-        ("Разгибание рук на блоке", ["triceps"]),
-        ("Французский жим", ["triceps"]),
-        ("Разгибание гантели над головой", ["triceps"]),
-        ("Отжимания на брусьях", ["triceps", "chest", "shoulders"]),
-    ]},
-    {"id": "legs", "name": "Ноги и ягодицы", "exercises": [
-        ("Приседания со штангой", ["quads", "glutes"]),
-        ("Жим ногами", ["quads", "glutes"]),
-        ("Выпады", ["quads", "glutes"]),
-        ("Румынская тяга", ["hamstrings", "glutes"]),
-        ("Сгибание ног в тренажёре", ["hamstrings"]),
-        ("Разгибание ног в тренажёре", ["quads"]),
-        ("Ягодичный мостик", ["glutes", "hamstrings"]),
-        ("Подъём на носки", ["calves"]),
-    ]},
-    {"id": "abs", "name": "Пресс", "exercises": [
-        ("Планка", ["abs"]),
-        ("Скручивания", ["abs"]),
-        ("Подъём ног", ["abs"]),
-    ]},
-]
+from exercise_catalog import EXERCISE_CATEGORIES, EXERCISE_IMAGE_SLUGS
 
-# RepDB's free exercise illustrations are licensed for in-app use with attribution.
-# Keep custom exercises image-free unless the user adds their own image later.
-EXERCISE_IMAGE_SLUGS = {
-    "Жим лёжа": "bench-press",
-    "Жим гантелей лёжа": "db-bench-press",
-    "Жим на наклонной скамье": "incline-bench-press",
-    "Отжимания": "push-up",
-    "Сведения в кроссовере": "cable-fly",
-    "Подтягивания": "pull-up",
-    "Тяга верхнего блока": "lat-pulldown",
-    "Тяга штанги в наклоне": "barbell-row",
-    "Горизонтальная тяга блока": "seated-cable-row",
-    "Становая тяга": "deadlift",
-    "Жим над головой": "ohp",
-    "Разведения гантелей в стороны": "lateral-raise",
-    "Разведения гантелей в наклоне": "dumbbell-reverse-fly",
-    "Тяга к подбородку": "upright-row",
-    "Шраги": "shrug",
-    "Сгибание рук со штангой": "barbell-curl",
-    "Сгибание гантелей молотком": "hammer-curl",
-    "Сгибание гантелей сидя": "seated-dumbbell-curl",
-    "Разгибание рук на блоке": "tricep-pushdown",
-    "Французский жим": "lying-tricep-extension",
-    "Разгибание гантели над головой": "overhead-tricep-extension",
-    "Отжимания на брусьях": "parallel-bar-dip",
-    "Приседания со штангой": "squat",
-    "Жим ногами": "leg-press",
-    "Выпады": "db-lunge",
-    "Румынская тяга": "romanian-deadlift",
-    "Сгибание ног в тренажёре": "leg-curl",
-    "Разгибание ног в тренажёре": "leg-extension",
-    "Ягодичный мостик": "hip-thrust",
-    "Подъём на носки": "standing-calf-raise",
-    "Планка": "plank",
-    "Скручивания": "crunch",
-    "Подъём ног": "lying-leg-raise",
-}
-REPDB_IMAGE_BASE = "https://raw.githubusercontent.com/RepDB/exercise-dataset/main/images/flat"
+EXERCISE_IMAGE_FILES = json.loads((BASE_DIR / "exercise_images.json").read_text(encoding="utf-8"))
 
 
 def exercise_image_url(name):
-    slug = EXERCISE_IMAGE_SLUGS.get(name)
-    if not slug:
-        return {"start": None, "peak": None}
-    if name == "Планка":
-        main = f"{REPDB_IMAGE_BASE}/{slug}-main.webp"
-        return {"start": main, "peak": None}
-    return {
-        "start": f"{REPDB_IMAGE_BASE}/{slug}-start.webp",
-        "peak": f"{REPDB_IMAGE_BASE}/{slug}-peak.webp",
-    }
+    files = EXERCISE_IMAGE_FILES.get(EXERCISE_IMAGE_SLUGS.get(name), {})
+    return {"start": files.get("start") or files.get("main"), "peak": files.get("peak")}
 
 
 def public_exercise(name, muscles, custom=False):

@@ -20,6 +20,7 @@ let profileEditMode = false;
 let savedProfile = null;
 let profileSaving = false;
 let profileLoading = null;
+let reminderSettingsLoaded = false;
 let editingWorkoutId = null;
 let editingWorkoutTime = "";
 let restDeadline = 0;
@@ -59,6 +60,20 @@ function showError(error) {
   statusEl.textContent = error.message;
   statusEl.classList.remove("success");
   statusEl.classList.add("visible");
+}
+
+async function loadReminderSettings() {
+  try {
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const settings = await api("/api/reminders", timezone
+      ? { method: "PUT", body: JSON.stringify({ timezone }) } : {});
+    document.querySelector("#reminder-enabled").checked = settings.enabled;
+    document.querySelector("#reminder-period").value = settings.period;
+    document.querySelector("#reminder-timezone").textContent = `Часовой пояс · ${settings.timezone}`;
+    reminderSettingsLoaded = true;
+  } catch (error) {
+    document.querySelector("#reminder-timezone").textContent = "Не удалось загрузить настройки напоминаний.";
+  }
 }
 
 let toastTimeout;
@@ -616,6 +631,18 @@ document.querySelector("#profile-form").addEventListener("submit", async (event)
   message.textContent = "Сохраняем…";
   try {
     await api("/api/profile", { method: "PUT", body: JSON.stringify(payload) });
+    if (reminderSettingsLoaded) {
+      try {
+        await api("/api/reminders", { method: "PUT", body: JSON.stringify({
+          enabled: document.querySelector("#reminder-enabled").checked,
+          period: document.querySelector("#reminder-period").value,
+        }) });
+      } catch (error) {
+        message.textContent = `Профиль сохранён. Напоминания: ${error.message}`;
+        await loadProfile();
+        return;
+      }
+    }
     const refreshed = await loadProfile();
     if (!payload.rest_enabled) stopTimer();
     message.textContent = refreshed ? "Профиль сохранён." : "Профиль сохранён. Обнови страницу, чтобы увидеть изменения.";
@@ -970,6 +997,7 @@ async function initialize() {
   const date = new Date();
   planTargetDay = (date.getDay() + 6) % 7;
   await loadProfile();
+  await loadReminderSettings();
   await loadServerTimer();
   try { await loadExerciseCatalog(); } catch (error) { showError(error); }
 }

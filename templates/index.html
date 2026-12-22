@@ -99,6 +99,13 @@
           <label class="field-label" for="rest-seconds">Длительность, секунд</label>
           <div class="rest-adjust"><button type="button" id="rest-minus" aria-label="Уменьшить на 15 секунд">−</button><input id="rest-seconds" type="number" min="15" max="900" step="15" value="90" required><button type="button" id="rest-plus" aria-label="Увеличить на 15 секунд">＋</button></div>
         </fieldset>
+        <fieldset class="rest-settings">
+          <legend>Напоминания в Telegram</legend>
+          <label class="superset-toggle"><input id="reminder-enabled" type="checkbox" checked><span>Напоминать о тренировках</span></label>
+          <label class="field-label" for="reminder-period">Время отправки</label>
+          <select id="reminder-period"><option value="morning">Утром, 09:00</option><option value="evening">Вечером, 18:00</option></select>
+          <p class="muted" id="reminder-timezone"></p>
+        </fieldset>
         <button type="submit" class="primary">Сохранить профиль</button>
         <button type="button" id="cancel-profile-edit" class="secondary cancel-profile-edit" hidden>Отмена</button>
         <p id="profile-status" class="inline-status" role="status"></p>
@@ -215,6 +222,6 @@
       </svg>
     </div>
   </template>
-  <script src="/static/app.js?v=27"></script>
+  <script src="/static/app.js?v=28"></script>
 </body>
 </html>

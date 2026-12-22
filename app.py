@@ -9,6 +9,7 @@ import time
 import uuid
 from datetime import date
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from urllib.parse import parse_qsl
 
 from dotenv import load_dotenv
@@ -158,6 +159,19 @@ def init_db():
             job_id TEXT NOT NULL,
             deadline_ms BIGINT NOT NULL,
             next_attempt_ms BIGINT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS reminder_preferences (
+            user_id TEXT PRIMARY KEY,
+            timezone TEXT NOT NULL DEFAULT 'UTC',
+            enabled INTEGER NOT NULL DEFAULT 1,
+            period TEXT NOT NULL DEFAULT 'morning'
+        );
+        CREATE TABLE IF NOT EXISTS reminder_deliveries (
+            user_id TEXT NOT NULL,
+            local_date TEXT NOT NULL,
+            next_attempt_ms BIGINT NOT NULL DEFAULT 0,
+            sent INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (user_id, local_date)
         );
         CREATE TABLE IF NOT EXISTS profiles (
             user_id TEXT PRIMARY KEY,
@@ -412,6 +426,37 @@ def remove_weekly_plan_exercise(plan_id):
     if not cursor.rowcount:
         return jsonify(error="Упражнение не найдено."), 404
     return jsonify(ok=True)
+
+
+@app.route("/api/reminders", methods=["GET", "PUT"])
+def reminder_preferences():
+    user_id, error = authenticated_user()
+    if error:
+        return jsonify(error=error[0]), error[1]
+    db = get_db()
+    db.execute("INSERT OR IGNORE INTO reminder_preferences(user_id) VALUES (?)", (user_id,))
+    if request.method == "PUT":
+        payload = request.get_json(silent=True) or {}
+        if "timezone" in payload:
+            timezone = str(payload["timezone"])
+            try:
+                ZoneInfo(timezone)
+            except (ZoneInfoNotFoundError, ValueError):
+                return jsonify(error="Не удалось определить часовой пояс."), 400
+            db.execute("UPDATE reminder_preferences SET timezone = ? WHERE user_id = ?", (timezone, user_id))
+        if "period" in payload:
+            if payload["period"] not in ("morning", "evening"):
+                return jsonify(error="Выбери утро или вечер."), 400
+            db.execute("UPDATE reminder_preferences SET period = ? WHERE user_id = ?", (payload["period"], user_id))
+        if "enabled" in payload:
+            if not isinstance(payload["enabled"], bool):
+                return jsonify(error="Проверь настройку напоминаний."), 400
+            db.execute("UPDATE reminder_preferences SET enabled = ? WHERE user_id = ?",
+                       (int(payload["enabled"]), user_id))
+    db.commit()
+    row = db.execute("SELECT timezone, enabled, period FROM reminder_preferences WHERE user_id = ?",
+                     (user_id,)).fetchone()
+    return jsonify(timezone=row["timezone"], enabled=bool(row["enabled"]), period=row["period"])
 
 
 @app.get("/api/profile")

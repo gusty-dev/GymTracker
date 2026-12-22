@@ -1,0 +1,64 @@
+.visit-calendar h3 { margin-bottom: 14px; }
+.visit-month-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.visit-month-head strong { font: 700 16px Manrope, sans-serif; text-transform: capitalize; }
+.visit-month-head > div { display: flex; gap: 6px; }
+.visit-month-head button, .history-filter button, .visit-selection button {
+  border: 1px solid #594171;
+  border-radius: 10px;
+  background: #30223f;
+  color: #e2ceff;
+  cursor: pointer;
+  font: inherit;
+}
+.visit-month-head button { width: 34px; height: 34px; font-size: 23px; line-height: 1; }
+.visit-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.visit-weekday, .visit-day { display: grid; place-items: center; }
+.visit-weekday { height: 24px; color: #b7a8c8; font-size: 11px; }
+.visit-day {
+  min-width: 0;
+  aspect-ratio: 1;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #e8def3;
+  font: 600 14px Manrope, sans-serif;
+}
+.visit-day.outside { color: #70647c; }
+.visit-day.today { border-color: #9c76ce; }
+.visit-day.visited {
+  background: linear-gradient(145deg, #ac7aff, #7040b8);
+  border-color: #c7a6ff;
+  color: #fff;
+  cursor: pointer;
+}
+.visit-day.visited[aria-pressed="true"] { outline: 2px solid #e1ccff; outline-offset: 1px; }
+.visit-legend {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 13px 0 0;
+  color: #b7a8c8;
+  font-size: 11px;
+}
+.visit-legend i { width: 13px; height: 13px; border-radius: 4px; background: #9865ed; }
+.visit-selection, .history-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  margin-top: 12px;
+  color: #d7c6ec;
+  font-size: 12px;
+}
+.visit-selection button, .history-filter button { padding: 8px 10px; }

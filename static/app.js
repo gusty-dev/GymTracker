@@ -25,6 +25,9 @@ let editingWorkoutId = null;
 let editingWorkoutTime = "";
 let restDeadline = 0;
 let historyWorkouts = [];
+let historyDateFilter = null;
+let visitMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let visitSelectedDate = null;
 let resultItems = [];
 let resultIndex = 0;
 let resultFromCatalog = false;
@@ -373,7 +376,10 @@ function switchTab(tabName) {
   if (tabName === "profile" && !savedProfile) loadProfile();
 }
 
-document.querySelectorAll(".nav-item").forEach((button) => button.addEventListener("click", () => switchTab(button.dataset.tab)));
+document.querySelectorAll(".nav-item").forEach((button) => button.addEventListener("click", () => {
+  if (button.dataset.tab === "history") historyDateFilter = null;
+  switchTab(button.dataset.tab);
+}));
 
 async function loadWeeklyPlan() {
   try {
@@ -488,6 +494,11 @@ async function loadHistory() {
 }
 
 function renderHistory(workouts) {
+  const filter = document.querySelector("#history-filter");
+  filter.hidden = !historyDateFilter;
+  document.querySelector("#history-filter-label").textContent = historyDateFilter
+    ? formatVisitDate(historyDateFilter) : "";
+  if (historyDateFilter) workouts = workouts.filter((workout) => workout.date === historyDateFilter);
   document.querySelector("#count").textContent = workouts.length;
   const historyEl = document.querySelector("#history");
   if (!workouts.length) {
@@ -506,6 +517,11 @@ function renderHistory(workouts) {
   });
 }
 
+document.querySelector("#clear-history-filter").addEventListener("click", () => {
+  historyDateFilter = null;
+  renderHistory(historyWorkouts);
+});
+
 document.querySelector("#history").addEventListener("click", (event) => {
   const button = event.target.closest(".edit-workout");
   if (!button) return;
@@ -514,6 +530,7 @@ document.querySelector("#history").addEventListener("click", (event) => {
 });
 
 function renderStatistics(workouts) {
+  renderVisitCalendar(workouts);
   const totalSets = workouts.reduce((sum, workout) => sum + workout.exercises.reduce((inner, exercise) => inner + exercise.sets.length, 0), 0);
   const volume = workouts.reduce((sum, workout) => sum + workout.exercises.reduce((inner, exercise) => inner + exercise.sets.reduce((setSum, set) => setSum + Number(set.reps) * Number(set.weight), 0), 0), 0);
   document.querySelector("#stats-summary").innerHTML = [
@@ -533,6 +550,76 @@ function renderStatistics(workouts) {
   const lastWorkout = workouts[0];
   document.querySelector("#last-workout-stats").textContent = lastWorkout ? `${lastWorkout.date}: ${lastWorkout.exercises.length} упражнений` : "Добавь тренировку, чтобы увидеть статистику.";
 }
+
+function visitDateKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function formatVisitDate(key) {
+  return new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" })
+    .format(new Date(`${key}T12:00:00`));
+}
+
+function renderVisitCalendar(workouts) {
+  const counts = new Map();
+  for (const workout of workouts) counts.set(workout.date, (counts.get(workout.date) || 0) + 1);
+  const year = visitMonth.getFullYear();
+  const month = visitMonth.getMonth();
+  document.querySelector("#visit-month").textContent = new Intl.DateTimeFormat("ru-RU", {
+    month: "long", year: "numeric",
+  }).format(visitMonth).replace(/\s*г\.$/, "");
+  const grid = document.querySelector("#visit-grid");
+  grid.replaceChildren();
+  for (const day of ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]) {
+    const label = document.createElement("span");
+    label.className = "visit-weekday";
+    label.textContent = day;
+    grid.append(label);
+  }
+  const offset = (new Date(year, month, 1).getDay() + 6) % 7;
+  const days = new Date(year, month + 1, 0).getDate();
+  const cells = Math.ceil((offset + days) / 7) * 7;
+  const today = visitDateKey(new Date());
+  for (let index = 0; index < cells; index++) {
+    const date = new Date(year, month, index - offset + 1);
+    const key = visitDateKey(date);
+    const inMonth = date.getMonth() === month;
+    const count = counts.get(key) || 0;
+    const cell = document.createElement(inMonth && count ? "button" : "span");
+    cell.className = "visit-day";
+    cell.textContent = date.getDate();
+    if (!inMonth) cell.classList.add("outside");
+    if (key === today) { cell.classList.add("today"); cell.setAttribute("aria-current", "date"); }
+    if (inMonth && count) {
+      cell.type = "button";
+      cell.classList.add("visited");
+      cell.setAttribute("aria-label", `${formatVisitDate(key)} · записей: ${count}`);
+      cell.setAttribute("aria-pressed", String(key === visitSelectedDate));
+      cell.addEventListener("click", () => { visitSelectedDate = key; renderVisitCalendar(historyWorkouts); });
+    }
+    grid.append(cell);
+  }
+  const selection = document.querySelector("#visit-selection");
+  selection.replaceChildren();
+  selection.hidden = !visitSelectedDate || !counts.has(visitSelectedDate);
+  if (!selection.hidden) {
+    const label = document.createElement("strong");
+    label.textContent = `${formatVisitDate(visitSelectedDate)} · записей: ${counts.get(visitSelectedDate)}`;
+    const open = document.createElement("button");
+    open.type = "button";
+    open.textContent = "Открыть в истории";
+    open.addEventListener("click", () => { historyDateFilter = visitSelectedDate; switchTab("history"); });
+    selection.append(label, open);
+  }
+}
+
+function changeVisitMonth(delta) {
+  visitMonth = new Date(visitMonth.getFullYear(), visitMonth.getMonth() + delta, 1);
+  visitSelectedDate = null;
+  renderVisitCalendar(historyWorkouts);
+}
+document.querySelector("#visit-prev").addEventListener("click", () => changeVisitMonth(-1));
+document.querySelector("#visit-next").addEventListener("click", () => changeVisitMonth(1));
 
 function loadProfile() {
   if (profileLoading) return profileLoading;

@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/static/workout-record.css?v=2">
   <link rel="stylesheet" href="/static/workout-result.css?v=2">
   <link rel="stylesheet" href="/static/interface-motion.css?v=1">
+  <link rel="stylesheet" href="/static/visit-calendar.css?v=1">
 </head>
 <body>
   <main class="app">
@@ -60,12 +61,23 @@
       <div class="page-heading"><div><p class="eyebrow">ЗАПИСИ</p><h2>История</h2></div><span id="count" class="count">0</span></div>
       <p class="muted history-subtitle">Сохранённые тренировки и подходы</p>
       <button id="open-form" class="primary">＋ Записать тренировку</button>
+      <div id="history-filter" class="history-filter" hidden><span id="history-filter-label"></span><button type="button" id="clear-history-filter">Все записи</button></div>
       <div id="history" class="history"></div>
     </section>
 
     <section class="tab-panel" id="tab-stats" data-panel="stats" hidden>
       <div class="page-heading"><div><p class="eyebrow">ТВОЙ ПРОГРЕСС</p><h2>Статистика</h2></div></div>
       <div id="stats-summary" class="stats-grid"></div>
+      <article class="panel-card visit-calendar">
+        <h3>График посещений</h3>
+        <div class="visit-month-head">
+          <strong id="visit-month" aria-live="polite"></strong>
+          <div><button type="button" id="visit-prev" aria-label="Предыдущий месяц">‹</button><button type="button" id="visit-next" aria-label="Следующий месяц">›</button></div>
+        </div>
+        <div id="visit-grid" class="visit-grid"></div>
+        <p class="visit-legend"><i></i> День с записью тренировки</p>
+        <div id="visit-selection" class="visit-selection" hidden></div>
+      </article>
       <article class="panel-card"><h3>Активность за неделю</h3><div id="weekly-activity" class="activity-chart"></div></article>
       <article class="panel-card"><h3>Последняя тренировка</h3><div id="last-workout-stats" class="muted">Добавь тренировку, чтобы увидеть статистику.</div></article>
     </section>
@@ -221,6 +233,6 @@
       </svg>
     </div>
   </template>
-  <script src="/static/app.js?v=29"></script>
+  <script src="/static/app.js?v=30"></script>
 </body>
 </html>

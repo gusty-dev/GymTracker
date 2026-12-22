@@ -13,6 +13,7 @@ let selectedExercise = null;
 let planTargetDay = 0;
 let selectedPlanDay = (new Date().getDay() + 6) % 7;
 let planPickerActive = false;
+let recordPlanMode = false;
 let planEditMode = false;
 let onboardingComplete = true;
 let profileEditMode = false;
@@ -136,7 +137,7 @@ function openCategory(categoryId) {
   document.querySelector("#category-grid").hidden = true;
   document.querySelector("#exercise-browser").hidden = false;
   document.querySelector("#browser-title").textContent = planPickerActive ? "Каталог" : currentCategory.name;
-  document.querySelector("#selected-exercise").hidden = true;
+  closeLibraryRecord();
   const list = document.querySelector("#exercise-list");
   list.replaceChildren();
   for (const exercise of currentCategory.exercises) {
@@ -159,17 +160,31 @@ function openCategory(categoryId) {
     if (planPickerActive) arrow.classList.add("plan-picker-plus");
     if (alreadyPlanned) button.classList.add("added-to-plan");
     button.append(visual, copy, arrow);
-    button.addEventListener("click", () => planPickerActive ? addExerciseToPlan(exercise) : selectLibraryExercise(exercise));
+    button.addEventListener("click", () => {
+      if (planPickerActive && alreadyPlanned) return;
+      selectLibraryExercise(exercise);
+    });
     list.append(button);
   }
 }
 
 function selectLibraryExercise(exercise) {
   selectedExercise = exercise;
+  recordPlanMode = planPickerActive;
   const detail = document.querySelector("#selected-exercise");
   const muscles = exercise.custom ? musclesForCategory(currentCategory.id) : (exercise.muscles || []);
-  document.querySelector("#selected-figure").replaceChildren(exerciseArtwork(exercise, muscles, "detail"));
+  document.querySelector("#selected-figure").replaceChildren(exerciseArtwork(exercise, muscles));
   document.querySelector("#selected-exercise-name").textContent = exercise.name;
+  document.querySelector("#selected-exercise-category").textContent = currentCategory.name;
+  document.querySelector("#exercise-browser").classList.add("recording");
+  document.querySelector("#catalog-heading").hidden = true;
+  document.querySelector("#record-title").textContent = planPickerActive ? "Добавить в план" : "Данные тренировки";
+  document.querySelector(".record-plan-day").hidden = !planPickerActive;
+  document.querySelector(".record-date-title").hidden = planPickerActive;
+  document.querySelector(".date-time-fields").hidden = planPickerActive;
+  document.querySelector("#finish-exercise").hidden = planPickerActive;
+  document.querySelector("#add-to-plan").hidden = !planPickerActive;
+  document.querySelector("#record-plan-option").hidden = planPickerActive;
   const daySelect = document.querySelector("#plan-target-day");
   daySelect.replaceChildren(...weekdays.map((day, index) => new Option(day, String(index))));
   daySelect.value = String(planTargetDay);
@@ -182,12 +197,27 @@ function selectLibraryExercise(exercise) {
   const logSets = document.querySelector("#exercise-log-sets");
   logSets.replaceChildren();
   addSet(logSets);
-  loadPreviousSets(logSets, exercise.name, document.querySelector("#exercise-log-date").value);
-  detail.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  if (!planPickerActive) loadPreviousSets(logSets, exercise.name, document.querySelector("#exercise-log-date").value);
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-document.querySelector("#close-exercise-detail").addEventListener("click", () => {
+function closeLibraryRecord() {
+  recordPlanMode = false;
   document.querySelector("#selected-exercise").hidden = true;
+  document.querySelector("#exercise-browser").classList.remove("recording");
+  document.querySelector("#catalog-heading").hidden = false;
+}
+document.querySelector("#close-exercise-detail").addEventListener("click", closeLibraryRecord);
+document.querySelector("#record-plan-option").addEventListener("click", () => {
+  recordPlanMode = true;
+  document.querySelector("#record-title").textContent = "Добавить в план";
+  document.querySelector(".record-plan-day").hidden = false;
+  document.querySelector(".record-date-title").hidden = true;
+  document.querySelector(".date-time-fields").hidden = true;
+  document.querySelector("#finish-exercise").hidden = true;
+  document.querySelector("#record-plan-option").hidden = true;
+  document.querySelector("#add-to-plan").hidden = false;
+  document.querySelectorAll("#exercise-log-sets .complete-set").forEach((button) => { button.hidden = true; });
 });
 
 document.querySelector("#exercise-log-add-set").addEventListener("click", () => addSet(document.querySelector("#exercise-log-sets")));
@@ -219,7 +249,7 @@ document.querySelector("#finish-exercise").addEventListener("click", async (even
       }],
     }) });
     if (!rows.every((row) => row.querySelector(".complete-set").classList.contains("completed"))) startTimer();
-    document.querySelector("#selected-exercise").hidden = true;
+    closeLibraryRecord();
     switchTab("history");
     await loadHistory();
     showSuccess(`${selectedExercise.name}: упражнение записано.`);
@@ -262,12 +292,30 @@ document.querySelector("#library-save-custom").addEventListener("click", async (
 document.querySelector("#add-to-plan").addEventListener("click", async () => {
   if (!currentCategory || !selectedExercise) return;
   planTargetDay = Number(document.querySelector("#plan-target-day").value);
+  const rows = [...document.querySelectorAll("#exercise-log-sets .set-row")];
+  const sets = [];
+  for (const row of rows) {
+    const reps = row.querySelector(".reps");
+    const weight = row.querySelector(".weight");
+    if (!reps.value && !weight.value) continue;
+    if (!reps.reportValidity() || !weight.reportValidity()) return;
+    sets.push({ reps: Number(reps.value), weight: Number(weight.value) });
+  }
+  const button = document.querySelector("#add-to-plan");
+  button.disabled = true;
   try {
-    await api("/api/plan", { method: "POST", body: JSON.stringify({ weekday: planTargetDay, category: currentCategory.id, name: selectedExercise.name }) });
+    await api("/api/plan", { method: "POST", body: JSON.stringify({
+      weekday: planTargetDay, category: currentCategory.id, name: selectedExercise.name, sets,
+      notes: document.querySelector("#exercise-log-notes").value,
+      is_superset: document.querySelector("#exercise-log-superset").checked,
+    }) });
     await loadWeeklyPlan();
-    switchTab("workouts");
+    selectedPlanDay = planTargetDay;
+    if (planPickerActive) document.querySelector("#cancel-plan-picker").click();
+    else { closeLibraryRecord(); switchTab("workouts"); }
     showSuccess(`${selectedExercise.name} добавлено в план на ${weekdays[planTargetDay].toLowerCase()}.`);
-  } catch (error) { showError(error); }
+  } catch (error) { document.querySelector("#exercise-log-error").textContent = error.message; }
+  finally { button.disabled = false; }
 });
 
 function switchTab(tabName) {
@@ -346,22 +394,12 @@ function openPlanCatalog() {
   switchTab("exercises");
 }
 
-async function addExerciseToPlan(exercise) {
-  if (weeklyPlan.some((item) => item.weekday === planTargetDay && item.category === currentCategory.id && item.name === exercise.name)) return;
-  try {
-    await api("/api/plan", { method: "POST", body: JSON.stringify({ weekday: planTargetDay, category: currentCategory.id, name: exercise.name }) });
-    await loadWeeklyPlan();
-    const button = [...document.querySelectorAll("#exercise-list .library-exercise")].find((item) => item.querySelector("strong")?.textContent === exercise.name);
-    if (button) { button.classList.add("added-to-plan"); button.querySelector("b").textContent = "✓"; }
-    showSuccess(`${exercise.name} добавлено на ${weekdays[planTargetDay].toLowerCase()}.`);
-  } catch (error) { showError(error); }
-}
-
 document.querySelector("#plan-add").addEventListener("click", openPlanCatalog);
 document.querySelector("#plan-add-empty").addEventListener("click", openPlanCatalog);
 document.querySelector("#plan-edit").addEventListener("click", () => { planEditMode = !planEditMode; renderWeeklyPlan(); });
 document.querySelector("#cancel-plan-picker").addEventListener("click", () => {
   planPickerActive = false;
+  closeLibraryRecord();
   document.querySelector("#cancel-plan-picker").hidden = true;
   document.querySelector("#catalog-title").textContent = "Категории";
   document.querySelector("#catalog-note").textContent = "Выберите группу мышц";
@@ -409,7 +447,7 @@ function renderStatistics(workouts) {
   const totalSets = workouts.reduce((sum, workout) => sum + workout.exercises.reduce((inner, exercise) => inner + exercise.sets.length, 0), 0);
   const volume = workouts.reduce((sum, workout) => sum + workout.exercises.reduce((inner, exercise) => inner + exercise.sets.reduce((setSum, set) => setSum + Number(set.reps) * Number(set.weight), 0), 0), 0);
   document.querySelector("#stats-summary").innerHTML = [
-    [workouts.length, "тренировок"], [totalSets, "подходов"], [`${Math.round(volume).toLocaleString("ru-RU")} кг`, "общий объём"],
+    [workouts.length, "тренировок"], [totalSets, "подходов"], [`${(volume / 1000).toLocaleString("ru-RU", { maximumFractionDigits: 3 })} т`, "Поднято за всё время"],
   ].map(([value, label]) => `<article class="stat-card"><strong>${value}</strong><span>${label}</span></article>`).join("");
   const activity = document.querySelector("#weekly-activity");
   const today = new Date();
@@ -621,8 +659,9 @@ function applyPreviousHints(container) {
 }
 function addSet(container, reps = "", weight = "") {
   const row = document.createElement("div");
-  row.className = "set-row";
-  row.innerHTML = `<span class="set-number"></span><input class="reps" type="number" min="1" max="1000" aria-label="Повторы" required><input class="weight" type="number" min="0" max="10000" step="any" aria-label="Вес в килограммах" required><button type="button" class="complete-set" aria-label="Отметить подход выполненным">✓</button><button type="button" class="remove-set" aria-label="Удалить подход">×</button>`;
+  row.className = "set-row record-set";
+  row.innerHTML = `<div class="record-set-head"><span>Подход <b class="set-number"></b></span><div class="record-set-actions"><button type="button" class="complete-set" aria-label="Отметить подход выполненным">✓</button><button type="button" class="remove-set" aria-label="Удалить подход">×</button></div></div><label>Вес (кг)<input class="weight" type="number" min="0" max="10000" step="any" required></label><label>Повторы<input class="reps" type="number" min="1" max="1000" required></label>`;
+  if (recordPlanMode && container.id === "exercise-log-sets") row.querySelector(".complete-set").hidden = true;
   row.querySelector(".reps").value = reps;
   row.querySelector(".weight").value = weight;
   row.querySelector(".complete-set").addEventListener("click", (event) => {
@@ -731,7 +770,16 @@ function openWorkoutForm({ weekday = null, planned = [], workout = null } = {}) 
       card.querySelector(".workout-exercise-notes").value = item.notes || "";
       card.querySelector(".workout-exercise-superset").checked = Boolean(item.is_superset);
   });
-  else if (planned.length) planned.forEach((item) => addExercise(item.category, item.name));
+  else if (planned.length) planned.forEach((item) => {
+    const card = addExercise(item.category, item.name);
+    if (item.sets?.length) {
+      const sets = card.querySelector(".sets");
+      sets.replaceChildren();
+      item.sets.forEach((set) => addSet(sets, set.reps, set.weight));
+    }
+    card.querySelector(".workout-exercise-notes").value = item.notes || "";
+    card.querySelector(".workout-exercise-superset").checked = Boolean(item.is_superset);
+  });
   else addExercise();
 }
 

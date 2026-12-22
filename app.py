@@ -177,6 +177,9 @@ def init_db():
         ("workouts", "workout_time", "TEXT NOT NULL DEFAULT ''"),
         ("exercises", "notes", "TEXT NOT NULL DEFAULT ''"),
         ("exercises", "is_superset", "INTEGER NOT NULL DEFAULT 0"),
+        ("planned_exercises", "plan_sets", "TEXT NOT NULL DEFAULT '[]'"),
+        ("planned_exercises", "notes", "TEXT NOT NULL DEFAULT ''"),
+        ("planned_exercises", "is_superset", "INTEGER NOT NULL DEFAULT 0"),
     ):
         if DATABASE_URL:
             db.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {definition}")
@@ -349,10 +352,15 @@ def list_weekly_plan():
     if error:
         return jsonify(error=error[0]), error[1]
     rows = get_db().execute(
-        "SELECT id, weekday, category, name FROM planned_exercises WHERE user_id = ? ORDER BY weekday, position, id",
+        "SELECT id, weekday, category, name, plan_sets, notes, is_superset FROM planned_exercises WHERE user_id = ? ORDER BY weekday, position, id",
         (user_id,),
     ).fetchall()
-    return jsonify(plan=[dict(row) for row in rows])
+    plan = []
+    for row in rows:
+        item = dict(row)
+        item["sets"] = json.loads(item.pop("plan_sets"))
+        plan.append(item)
+    return jsonify(plan=plan)
 
 
 @app.post("/api/plan")
@@ -369,10 +377,21 @@ def add_weekly_plan_exercise():
     name = str(payload.get("name", "")).strip()
     if weekday not in range(7) or len(name) > 100 or not name or not exercise_exists_for_user(user_id, category, name):
         return jsonify(error="Выбери упражнение из каталога."), 400
+    sets = payload.get("sets", [])
+    notes = str(payload.get("notes", ""))[:1000]
+    if not isinstance(sets, list) or len(sets) > 100:
+        return jsonify(error="Проверь подходы."), 400
+    try:
+        normalized = [{"reps": int(item["reps"]), "weight": float(item["weight"])} for item in sets]
+        if any(not 1 <= item["reps"] <= 1000 or not math.isfinite(item["weight"])
+               or not 0 <= item["weight"] <= 10000 for item in normalized):
+            raise ValueError
+    except (TypeError, ValueError, KeyError, OverflowError):
+        return jsonify(error="Проверь подходы."), 400
     try:
         plan_id = insert_and_get_id(get_db(),
-            "INSERT INTO planned_exercises(user_id, weekday, category, name) VALUES (?, ?, ?, ?)",
-            (user_id, weekday, category, name),
+            "INSERT INTO planned_exercises(user_id, weekday, category, name, plan_sets, notes, is_superset) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (user_id, weekday, category, name, json.dumps(normalized), notes, int(bool(payload.get("is_superset")))),
         )
         get_db().commit()
     except DB_INTEGRITY_ERRORS:

@@ -547,8 +547,6 @@ function renderStatistics(workouts) {
   });
   const max = Math.max(1, ...points.map((point) => point.count));
   activity.innerHTML = points.map((point) => `<div class="activity-day"><span class="activity-bar-wrap"><i style="height:${Math.max(point.count ? 18 : 5, point.count / max * 100)}%"></i></span><small>${point.day}</small></div>`).join("");
-  const lastWorkout = workouts[0];
-  document.querySelector("#last-workout-stats").textContent = lastWorkout ? `${lastWorkout.date}: ${lastWorkout.exercises.length} упражнений` : "Добавь тренировку, чтобы увидеть статистику.";
 }
 
 function visitDateKey(date) {

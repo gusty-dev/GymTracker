@@ -1,0 +1,69 @@
+:root {
+  --motion-fast: 140ms;
+  --motion-page: 240ms;
+  --motion-ease: cubic-bezier(.2, .75, .25, 1);
+}
+.save-toast {
+  position: fixed;
+  z-index: 20;
+  bottom: calc(82px + env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: min(92vw, 460px);
+  padding: 11px 15px;
+  border: 1px solid #6a4d91;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #342447, #21172e);
+  color: #f3eaff;
+  box-shadow: 0 8px 26px #09051080;
+  font: 600 13px/1.35 "DM Sans", sans-serif;
+  opacity: 0;
+  transform: translate(-50%, 10px) scale(.98);
+  transition: opacity var(--motion-fast) ease, transform var(--motion-page) var(--motion-ease);
+  pointer-events: none;
+}
+.save-toast.visible { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.save-toast-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #50336c;
+  color: #e4caff;
+  font-size: 17px;
+}
+.nav-item, .category-card, .library-exercise, .plan-day, .planned-exercise,
+.primary, .secondary, .add-set-inline, .record-back, .edit-workout {
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease, transform var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) ease;
+}
+button:active:not(:disabled) { transform: scale(.97); }
+button:focus-visible { outline: 2px solid #c9a7ff; outline-offset: 3px; }
+.tab-panel.active, .exercise-browser:not([hidden]), .selected-exercise:not([hidden]) {
+  animation: panel-enter var(--motion-page) var(--motion-ease) both;
+}
+.result-page { animation: result-page-enter var(--motion-page) var(--motion-ease) both; }
+@keyframes panel-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes result-page-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .save-toast, .nav-item, .category-card, .library-exercise, .plan-day, .planned-exercise,
+  .primary, .secondary, .add-set-inline, .record-back, .edit-workout, button:active,
+  .tab-panel.active, .exercise-browser:not([hidden]), .selected-exercise:not([hidden]), .result-page {
+    animation: none !important;
+    transition: none !important;
+  }
+  button:active:not(:disabled) { transform: none; }
+  .save-toast, .save-toast.visible { transform: translateX(-50%); }
+}

@@ -61,9 +61,17 @@ function showError(error) {
   statusEl.classList.add("visible");
 }
 
+let toastTimeout;
 function showSuccess(message) {
-  statusEl.textContent = message;
-  statusEl.classList.add("visible", "success");
+  const toast = document.querySelector("#save-toast");
+  clearTimeout(toastTimeout);
+  toast.classList.remove("visible");
+  document.querySelector("#save-toast-text").textContent = message;
+  void toast.offsetWidth;
+  toast.classList.add("visible");
+  toastTimeout = setTimeout(() => {
+    toast.classList.remove("visible");
+  }, 3200);
 }
 
 function escapeHtml(value) {

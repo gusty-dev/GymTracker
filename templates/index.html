@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/static/category-art.css?v=8">
   <link rel="stylesheet" href="/static/workout-record.css?v=1">
   <link rel="stylesheet" href="/static/workout-result.css?v=2">
+  <link rel="stylesheet" href="/static/interface-motion.css?v=1">
 </head>
 <body>
   <main class="app">
@@ -117,6 +118,10 @@
     <div><small>Отдых</small><strong id="rest-clock" role="timer">1:30</strong></div>
     <div class="rest-adjust"><button type="button" id="timer-minus" aria-label="Уменьшить на 15 секунд">−15</button><button type="button" id="timer-plus" aria-label="Увеличить на 15 секунд">+15</button><button type="button" id="timer-stop" aria-label="Остановить таймер">×</button></div>
   </aside>
+  <div id="save-toast" class="save-toast" role="status" aria-live="polite">
+    <span class="save-toast-icon" aria-hidden="true">✓</span>
+    <span id="save-toast-text"></span>
+  </div>
 
   <dialog id="workout-result" aria-labelledby="result-title">
     <div class="result-page">
@@ -209,6 +214,6 @@
       </svg>
     </div>
   </template>
-  <script src="/static/app.js?v=26"></script>
+  <script src="/static/app.js?v=27"></script>
 </body>
 </html>

@@ -560,17 +560,10 @@ def calculate_nutrition():
     weight, height = row["weight_kg"], row["height_cm"]
     age = row["age"]
     if age < 19:
-        # National Academies EER equation for ages 9–18; training frequency approximates PA class.
-        pa = ({1: 1.13, 2: 1.26, 3: 1.42} if row["gender"] == "male"
-              else {1: 1.16, 2: 1.31, 3: 1.56})[activity]
-        if row["gender"] == "male":
-            calories = 88.5 - 61.9 * age + pa * (26.7 * weight + 903 * (height / 100)) + 25
-        else:
-            calories = 135.3 - 30.8 * age + pa * (10 * weight + 934 * (height / 100)) + 25
-    else:
-        factors = {1: 1.4, 2: 1.6, 3: 1.8}
-        bmr = 10 * weight + 6.25 * height - 5 * age + (5 if row["gender"] == "male" else -161)
-        calories = bmr * factors[activity]
+        return jsonify(guidance_only=True, message="В период роста потребности в питании индивидуальны. Обсуди питание с педиатром или диетологом вместе с родителем или другим взрослым, которому доверяешь.")
+    factors = {1: 1.4, 2: 1.6, 3: 1.8}
+    bmr = 10 * weight + 6.25 * height - 5 * age + (5 if row["gender"] == "male" else -161)
+    calories = bmr * factors[activity]
     target = row["target_weight_kg"]
     goal = "поддержание"
     if target is not None and target < weight:

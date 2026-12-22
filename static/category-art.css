@@ -119,3 +119,13 @@
   border-radius: 0;
 }
 .planned-exercise-name { font: 700 14px/1.3 Manrope, sans-serif; }
+.history-exercise {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.history-exercise-copy { display: grid; gap: 4px; min-width: 0; }
+.history-exercise-copy strong { font: 700 14px/1.3 Manrope, sans-serif; }
+.history-exercise-copy span, .history-exercise-copy small { color: #b7a8c8; font-size: 11px; }
+.exercise-visual-placeholder { color: #b58aff; font-size: 28px; }

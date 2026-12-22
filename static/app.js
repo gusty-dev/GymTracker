@@ -373,12 +373,7 @@ function renderWeeklyPlan() {
   for (const item of items) {
     const row = document.createElement("div");
     row.className = "planned-exercise";
-    const category = exerciseCategories.find((group) => group.id === item.category);
-    const exercise = category?.exercises.find((entry) => entry.name === item.name);
-    const visual = document.createElement("span");
-    visual.className = "planned-exercise-visual";
-    if (exercise && !exercise.custom) visual.append(exerciseArtwork(exercise, exercise.muscles || []));
-    else if (category) visual.append(categoryArtwork(category));
+    const visual = listExerciseVisual(item.name, item.category);
     const name = document.createElement("span");
     name.className = "planned-exercise-name";
     name.textContent = item.name;
@@ -400,6 +395,22 @@ function renderWeeklyPlan() {
     list.append(startButton);
   }
   document.querySelector("#plan-edit").textContent = planEditMode ? "Готово" : "Изменить　•••";
+}
+
+function listExerciseVisual(name, categoryId = null) {
+  const category = categoryId
+    ? exerciseCategories.find((group) => group.id === categoryId)
+    : exerciseCategories.find((group) => group.exercises.some((entry) => entry.name === name));
+  const exercise = category?.exercises.find((entry) => entry.name === name);
+  const visual = document.createElement("span");
+  visual.className = "planned-exercise-visual";
+  if (exercise && !exercise.custom) visual.append(exerciseArtwork(exercise, exercise.muscles || []));
+  else if (category) visual.append(categoryArtwork(category));
+  else {
+    visual.classList.add("exercise-visual-placeholder");
+    visual.textContent = "◇";
+  }
+  return visual;
 }
 
 function openPlanCatalog() {
@@ -450,9 +461,14 @@ function renderHistory(workouts) {
   }
   historyEl.innerHTML = workouts.map((workout) => {
     const dateText = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" }).format(new Date(`${workout.date}T12:00:00`));
-    const details = workout.exercises.map((exercise) => `<div class="history-exercise"><span>${escapeHtml(exercise.name)}${exercise.is_superset ? " · суперсет" : ""}</span><span>${exercise.sets.map((set) => `${set.reps} × ${set.weight} кг`).join(" · ")}</span>${exercise.notes ? `<small>${escapeHtml(exercise.notes)}</small>` : ""}</div>`).join("");
+    const details = workout.exercises.map((exercise) => `<div class="history-exercise"><div class="history-exercise-copy"><strong>${escapeHtml(exercise.name)}${exercise.is_superset ? " · суперсет" : ""}</strong><span>${exercise.sets.map((set) => `${set.reps} × ${set.weight} кг`).join(" · ")}</span>${exercise.notes ? `<small>${escapeHtml(exercise.notes)}</small>` : ""}</div></div>`).join("");
     return `<article class="workout-card"><div class="workout-date"><span>${dateText}${workout.time ? ` · ${escapeHtml(workout.time)}` : ""}</span><button type="button" class="edit-workout" data-id="${workout.id}" aria-label="Изменить тренировку">✎ Изменить</button></div>${details}</article>`;
   }).join("");
+  historyEl.querySelectorAll(".workout-card").forEach((card, workoutIndex) => {
+    card.querySelectorAll(".history-exercise").forEach((row, exerciseIndex) => {
+      row.prepend(listExerciseVisual(workouts[workoutIndex].exercises[exerciseIndex].name));
+    });
+  });
 }
 
 document.querySelector("#history").addEventListener("click", (event) => {

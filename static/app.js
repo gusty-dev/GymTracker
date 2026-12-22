@@ -52,7 +52,19 @@ async function api(path, options = {}) {
   });
   let body = {};
   try { body = await response.json(); } catch { /* server may return an HTML error page */ }
-  if (!response.ok) throw new Error(body.error || `Запрос не выполнен (${response.status}).`);
+  if (!response.ok) {
+    const section = {
+      "/api/profile": "профиль",
+      "/api/exercises": "каталог",
+      "/api/reminders": "напоминания",
+      "/api/plan": "план",
+      "/api/workouts": "история",
+    }[path.split("?")[0]];
+    const fallback = response.status >= 500
+      ? `Ошибка сервера (${response.status})${section ? ` · ${section}` : ""}.`
+      : `Запрос не выполнен (${response.status}).`;
+    throw new Error(body.error || fallback);
+  }
   return body;
 }
 

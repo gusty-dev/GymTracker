@@ -63,9 +63,9 @@ def crop(rows, channels, x, y, destination, size=290):
             light = .2126 * r + .7152 * g + .0722 * b
             alpha = int(255 * max(0, min(1, (light - 43) / 32)))
             if r > g * 1.12 and r > b * 1.12 and r > 65:
-                r, g, b = (min(255, int(light * .92 + 30)),
-                           min(255, int(light * .68 + 22)),
-                           min(255, int(light * 1.35 + 45)))
+                r, g, b = (min(255, int(light * 1.32 + 50)),
+                           min(255, int(light * .90 + 28)),
+                           min(255, int(light * .92 + 32)))
             pixels.extend((r, g, b, alpha))
     header = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
     Path(destination).write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) +

@@ -58,6 +58,33 @@
 }
 .exercise-artwork img, .exercise-art-pair img {
   border-radius: 10px;
-  filter: grayscale(1) sepia(.22) hue-rotate(218deg) saturate(1.55);
+  filter: grayscale(1) sepia(.16) hue-rotate(315deg) saturate(1.25);
 }
 .exercise-art-pair { gap: 5px; }
+.anatomy-kicker, .anatomy-hint, .muscle-legend { display: none; }
+.muscles [data-muscle].active {
+  fill: #e88b95 !important;
+  stroke: #f6b7bd !important;
+  filter: drop-shadow(0 0 4px #e88b9566) !important;
+}
+.library-exercise {
+  grid-template-columns: clamp(84px, 25vw, 118px) minmax(0, 1fr) 16px;
+  min-height: 112px;
+  padding: 8px 12px 8px 8px;
+  gap: 12px;
+  border-color: #49365e;
+  background: linear-gradient(145deg, #241c31, #191520);
+}
+.library-exercise-visual {
+  width: 100%;
+  height: 96px;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+}
+.library-exercise-visual .exercise-artwork img {
+  filter: none;
+  border-radius: 0;
+  object-fit: contain;
+}
+.library-exercise-copy strong { font-size: 15px; }

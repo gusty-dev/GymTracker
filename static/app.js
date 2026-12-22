@@ -84,7 +84,7 @@ function makeMuscleFigure(activeMuscles = []) {
 
 function exerciseArtwork(exercise, muscles, mode = "card") {
   const images = exercise.images || {};
-  const urls = (mode === "detail" ? [images.start, images.peak] : [images.peak || images.start]).filter(Boolean);
+  const urls = (mode === "detail" ? [images.start, images.peak] : [images.preview || images.peak || images.start]).filter(Boolean);
   if (!urls.length) {
     const fallback = document.createElement("span");
     fallback.className = "exercise-art-fallback";
@@ -145,7 +145,6 @@ function openCategory(categoryId) {
     button.className = "library-exercise";
     if (planPickerActive) button.classList.add("plan-picker-exercise");
     const muscles = exercise.custom ? musclesForCategory(currentCategory.id) : (exercise.muscles || []);
-    const targets = muscles.map((muscle) => targetLabels[muscle]).filter(Boolean);
     const visual = document.createElement("span");
     visual.className = "library-exercise-visual";
     visual.append(exerciseArtwork(exercise, muscles));
@@ -154,24 +153,6 @@ function openCategory(categoryId) {
     const title = document.createElement("strong");
     title.textContent = exercise.name;
     copy.append(title);
-    const muscleLabel = document.createElement("small");
-    muscleLabel.className = "library-muscle-label";
-    muscleLabel.textContent = planPickerActive ? currentCategory.name : (exercise.custom ? "Личное упражнение · мышцы группы" : "Задействованы мышцы");
-    copy.append(muscleLabel);
-    const tags = document.createElement("span");
-    tags.className = "library-muscle-tags";
-    for (const [index, target] of (planPickerActive ? [] : targets).entries()) {
-      const tag = document.createElement("em");
-      tag.textContent = target;
-      if (index === 0) tag.classList.add("primary-muscle");
-      tags.append(tag);
-    }
-    if (!planPickerActive && !targets.length) {
-      const tag = document.createElement("em");
-      tag.textContent = currentCategory.name.toLowerCase();
-      tags.append(tag);
-    }
-    copy.append(tags);
     const arrow = document.createElement("b");
     const alreadyPlanned = weeklyPlan.some((item) => item.weekday === planTargetDay && item.category === currentCategory.id && item.name === exercise.name);
     arrow.textContent = planPickerActive ? (alreadyPlanned ? "✓" : "＋") : "›";
@@ -189,7 +170,6 @@ function selectLibraryExercise(exercise) {
   const muscles = exercise.custom ? musclesForCategory(currentCategory.id) : (exercise.muscles || []);
   document.querySelector("#selected-figure").replaceChildren(exerciseArtwork(exercise, muscles, "detail"));
   document.querySelector("#selected-exercise-name").textContent = exercise.name;
-  document.querySelector("#selected-exercise-target").textContent = exercise.custom ? `Личное · ${currentCategory.name}` : muscles.map((muscle) => targetLabels[muscle]).filter(Boolean).join(", ");
   const daySelect = document.querySelector("#plan-target-day");
   daySelect.replaceChildren(...weekdays.map((day, index) => new Option(day, String(index))));
   daySelect.value = String(planTargetDay);
@@ -674,8 +654,6 @@ function updateWorkoutAnatomy(card) {
   const exercise = category?.exercises.find((item) => item.name === card.querySelector(".exercise-name").value);
   const muscles = exercise?.custom ? musclesForCategory(category.id) : (exercise?.muscles || []);
   card.querySelector(".anatomy-title").textContent = exercise?.name || "Выбери упражнение";
-  const targets = muscles.map((muscle) => targetLabels[muscle]).filter(Boolean);
-  card.querySelector(".anatomy-hint").textContent = exercise ? `${exercise.custom ? "Личное · " : "Основная нагрузка: "}${targets.join(", ")}` : "Выбери упражнение из списка";
   card.querySelector(".anatomy .body-map").replaceWith(makeMuscleFigure(muscles));
 }
 

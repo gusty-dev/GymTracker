@@ -58,3 +58,6 @@ dialog .rest-timer {
 .edit-workout { padding: 5px 9px; font-size: 12px; }
 .workout-exercise-notes { width: 100%; margin-top: 6px; }
 .set-help { margin: 4px 0 8px; font-size: 11px; }
+.sets-head { align-items: center; margin: 8px 0 5px; }
+.sets-head span { text-align: center; color: #cdbde0; font-size: 12px; font-weight: 700; }
+.edit-workout { flex: 0 0 auto; }

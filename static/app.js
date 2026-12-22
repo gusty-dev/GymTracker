@@ -183,7 +183,7 @@ function selectLibraryExercise(exercise) {
   daySelect.replaceChildren(...weekdays.map((day, index) => new Option(day, String(index))));
   daySelect.value = String(planTargetDay);
   detail.hidden = false;
-  document.querySelector("#exercise-log-date").value = new Date().toLocaleDateString("en-CA");
+  document.querySelector("#exercise-log-date").value = dateForWeekday((new Date().getDay() + 6) % 7);
   document.querySelector("#exercise-log-time").value = new Date().toTimeString().slice(0, 5);
   document.querySelector("#exercise-log-notes").value = "";
   document.querySelector("#exercise-log-superset").checked = false;
@@ -403,7 +403,7 @@ function renderHistory(workouts) {
   historyEl.innerHTML = workouts.map((workout) => {
     const dateText = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" }).format(new Date(`${workout.date}T12:00:00`));
     const details = workout.exercises.map((exercise) => `<div class="history-exercise"><span>${escapeHtml(exercise.name)}${exercise.is_superset ? " · суперсет" : ""}</span><span>${exercise.sets.map((set) => `${set.reps} × ${set.weight} кг`).join(" · ")}</span>${exercise.notes ? `<small>${escapeHtml(exercise.notes)}</small>` : ""}</div>`).join("");
-    return `<article class="workout-card"><div class="workout-date">${dateText}${workout.time ? ` · ${escapeHtml(workout.time)}` : ""}<button type="button" class="edit-workout" data-id="${workout.id}">Изменить</button></div>${details}</article>`;
+    return `<article class="workout-card"><div class="workout-date"><span>${dateText}${workout.time ? ` · ${escapeHtml(workout.time)}` : ""}</span><button type="button" class="edit-workout" data-id="${workout.id}" aria-label="Изменить тренировку">✎ Изменить</button></div>${details}</article>`;
   }).join("");
 }
 
@@ -722,18 +722,16 @@ function dateForWeekday(weekday) {
   return new Date(date.getTime() - offset * 60_000).toISOString().slice(0, 10);
 }
 
-async function openWorkoutForm({ weekday = null, planned = [], workout = null } = {}) {
+function openWorkoutForm({ weekday = null, planned = [], workout = null } = {}) {
   editingWorkoutId = workout?.id ?? null;
   document.querySelector("#workout-form-title").textContent = workout ? "Изменить тренировку" : "Записать тренировку";
+  document.querySelector('#workout-form [type="submit"]').textContent = workout ? "Сохранить изменения" : "Сохранить тренировку";
   exerciseList.replaceChildren();
   document.querySelector("#workout-error").textContent = "";
   document.querySelector("#workout-date").value = workout?.date || (weekday === null ? dateForWeekday((new Date().getDay() + 6) % 7) : dateForWeekday(weekday));
   document.querySelector("#workout-time").value = workout?.time || "";
   if (!dialog.open) { dialog.prepend(restTimer); dialog.showModal(); }
-  try {
-    await loadExerciseCatalog();
-    exerciseList.replaceChildren();
-    if (workout) workout.exercises.forEach((item) => {
+  if (workout) workout.exercises.forEach((item) => {
       const category = exerciseCategories.find((group) => group.exercises.some((exercise) => exercise.name === item.name));
       const card = addExercise(category?.id || "", item.name);
       const sets = card.querySelector(".sets");
@@ -741,10 +739,9 @@ async function openWorkoutForm({ weekday = null, planned = [], workout = null } 
       item.sets.forEach((set) => addSet(sets, set.reps, set.weight));
       card.querySelector(".workout-exercise-notes").value = item.notes || "";
       card.querySelector(".workout-exercise-superset").checked = Boolean(item.is_superset);
-    });
-    else if (planned.length) planned.forEach((item) => addExercise(item.category, item.name));
-    else addExercise();
-  } catch (error) { showError(error); }
+  });
+  else if (planned.length) planned.forEach((item) => addExercise(item.category, item.name));
+  else addExercise();
 }
 
 document.querySelector("#open-form").addEventListener("click", () => openWorkoutForm());
@@ -771,11 +768,12 @@ document.querySelector("#workout-form").addEventListener("submit", async (event)
     const path = editingWorkoutId === null ? "/api/workouts" : `/api/workouts/${editingWorkoutId}`;
     await api(path, { method: editingWorkoutId === null ? "POST" : "PUT", body: JSON.stringify({ date: document.querySelector("#workout-date").value, time: document.querySelector("#workout-time").value, exercises }) });
     if (editingWorkoutId === null && [...exerciseList.querySelectorAll(".complete-set")].some((button) => !button.classList.contains("completed"))) startTimer();
+    const wasEditing = editingWorkoutId !== null;
     document.querySelector("#workout-error").textContent = "";
     dialog.close();
     switchTab("history");
     await loadHistory();
-    showSuccess("Тренировка сохранена.");
+    showSuccess(wasEditing ? "Изменения сохранены." : "Тренировка сохранена.");
   } catch (error) { document.querySelector("#workout-error").textContent = error.message; }
   finally { submit.disabled = false; }
 });

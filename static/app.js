@@ -458,14 +458,12 @@ function renderProfile(profile) {
       profileEditMode = false;
     }
     setProfileMode(profileEditMode, complete);
-    if (complete) loadNutrition();
 }
 
 function setProfileMode(editing, complete) {
   profileEditMode = editing;
   document.querySelector("#profile-form").hidden = !editing;
   document.querySelector("#profile-overview").hidden = editing || !complete;
-  document.querySelector("#nutrition-panel").hidden = editing || !complete;
   document.querySelector("#edit-profile").hidden = !complete || editing;
   document.querySelector("#cancel-profile-edit").hidden = !complete || !editing;
 }
@@ -531,23 +529,6 @@ document.querySelector("#profile-form").addEventListener("submit", async (event)
     controls.forEach((control) => { control.disabled = false; });
   }
 });
-
-async function loadNutrition() {
-  const result = document.querySelector("#nutrition-result");
-  try {
-    const data = await api("/api/nutrition", { method: "POST", body: JSON.stringify({}) });
-    if (data.guidance_only) {
-      result.innerHTML = `<h3>Питание</h3><p class="nutrition-goal">${escapeHtml(data.message)}</p>`;
-      return;
-    }
-    const rows = [
-      ["Белки", data.protein_g, data.protein_pct],
-      ["Жиры", data.fat_g, data.fat_pct],
-      ["Углеводы", data.carbs_g, data.carbs_pct],
-    ];
-    result.innerHTML = `<h3>Примерная оценка питания</h3><p class="nutrition-goal">${data.goal === "набор веса" ? "Для набора массы" : data.goal === "снижение веса" ? "Для снижения веса" : "Для поддержания веса"}. Расчёт приблизительный, уровень активности оценивается по числу тренировок.</p><strong class="nutrition-calories">${Number(data.calories).toLocaleString("ru-RU")} ккал</strong><div class="nutrition-macros">${rows.map(([label, grams, percent]) => `<div class="macro-row"><div class="macro-label"><span>${label}</span><span>${grams} г · ${percent}%</span></div><div class="macro-track"><i style="width:${percent}%"></i></div></div>`).join("")}</div>`;
-  } catch (error) { result.innerHTML = `<p class="nutrition-error">${escapeHtml(error.message)}</p>`; }
-}
 
 function addSet(container, reps = "", weight = "") {
   const row = document.createElement("div");

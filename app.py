@@ -4,6 +4,7 @@ import json
 import math
 import os
 import sqlite3
+import threading
 import time
 from datetime import date
 from pathlib import Path
@@ -18,6 +19,8 @@ DATABASE = Path(os.getenv("DATABASE_PATH", BASE_DIR / "gymtracker.db"))
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 MAX_INIT_DATA_AGE = int(os.getenv("MAX_INIT_DATA_AGE", "86400"))
 app = Flask(__name__)
+_database_initialized = False
+_database_init_lock = threading.Lock()
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 
 try:
@@ -286,7 +289,12 @@ def init_db():
 
 @app.before_request
 def ensure_database():
-    init_db()
+    global _database_initialized
+    if not _database_initialized:
+        with _database_init_lock:
+            if not _database_initialized:
+                init_db()
+                _database_initialized = True
 
 
 def insert_and_get_id(db, statement, params):

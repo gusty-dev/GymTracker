@@ -61,3 +61,14 @@ dialog .rest-timer {
 .sets-head { align-items: center; margin: 8px 0 5px; }
 .sets-head span { text-align: center; color: #cdbde0; font-size: 12px; font-weight: 700; }
 .edit-workout { flex: 0 0 auto; }
+.delete-workout {
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid #a34c60;
+  border-radius: 12px;
+  background: #3c202d;
+  color: #ffb2c0;
+  font: inherit;
+  cursor: pointer;
+}

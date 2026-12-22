@@ -665,6 +665,21 @@ def previous_workout_sets():
     return jsonify(sets=[dict(item) for item in sets])
 
 
+@app.delete("/api/workouts/<int:workout_id>")
+def delete_workout(workout_id):
+    user_id, error = authenticated_user()
+    if error:
+        return jsonify(error=error[0]), error[1]
+    db = get_db()
+    deleted = db.execute(
+        "DELETE FROM workouts WHERE id = ? AND user_id = ?", (workout_id, user_id)
+    ).rowcount
+    db.commit()
+    if not deleted:
+        return jsonify(error="Тренировка не найдена."), 404
+    return jsonify(ok=True)
+
+
 @app.route("/api/rest-timer", methods=["GET", "PUT", "DELETE"])
 def rest_timer():
     user_id, error = authenticated_user()

@@ -726,6 +726,8 @@ function openWorkoutForm({ weekday = null, planned = [], workout = null } = {}) 
   editingWorkoutId = workout?.id ?? null;
   document.querySelector("#workout-form-title").textContent = workout ? "Изменить тренировку" : "Записать тренировку";
   document.querySelector('#workout-form [type="submit"]').textContent = workout ? "Сохранить изменения" : "Сохранить тренировку";
+  document.querySelector("#delete-workout").hidden = !workout;
+  document.querySelector("#delete-workout").disabled = false;
   exerciseList.replaceChildren();
   document.querySelector("#workout-error").textContent = "";
   document.querySelector("#workout-date").value = workout?.date || (weekday === null ? dateForWeekday((new Date().getDay() + 6) % 7) : dateForWeekday(weekday));
@@ -746,6 +748,29 @@ function openWorkoutForm({ weekday = null, planned = [], workout = null } = {}) 
 
 document.querySelector("#open-form").addEventListener("click", () => openWorkoutForm());
 document.querySelector("#close-form").addEventListener("click", () => dialog.close());
+function confirmWorkoutDeletion() {
+  const message = "Удалить тренировку со всеми упражнениями и подходами? Это действие нельзя отменить.";
+  if (tg?.showConfirm) return new Promise((resolve) => tg.showConfirm(message, resolve));
+  return Promise.resolve(window.confirm(message));
+}
+document.querySelector("#delete-workout").addEventListener("click", async (event) => {
+  const id = editingWorkoutId;
+  const button = event.currentTarget;
+  if (id === null || button.disabled) return;
+  button.disabled = true;
+  if (!await confirmWorkoutDeletion()) { button.disabled = false; return; }
+  const submit = document.querySelector('#workout-form [type="submit"]');
+  const error = document.querySelector("#workout-error");
+  submit.disabled = true;
+  try {
+    await api(`/api/workouts/${id}`, { method: "DELETE" });
+    dialog.close();
+    switchTab("history");
+    await loadHistory();
+    showSuccess("Тренировка удалена.");
+  } catch (requestError) { error.textContent = requestError.message; }
+  finally { button.disabled = false; submit.disabled = false; }
+});
 dialog.addEventListener("close", () => { document.body.append(restTimer); editingWorkoutId = null; });
 document.querySelector("#workout-date").addEventListener("change", () => {
   exerciseList.querySelectorAll(".exercise-card").forEach((card) => {

@@ -8,7 +8,7 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="/static/style.css?v=12">
   <link rel="stylesheet" href="/static/workout-tools.css?v=3">
-  <link rel="stylesheet" href="/static/category-art.css?v=6">
+  <link rel="stylesheet" href="/static/category-art.css?v=7">
   <link rel="stylesheet" href="/static/workout-record.css?v=1">
   <link rel="stylesheet" href="/static/workout-result.css?v=2">
 </head>
@@ -34,7 +34,7 @@
           </div>
           <div class="exercise-log-fields">
             <h4 class="record-date-title">Дата тренировки</h4>
-            <div class="date-time-fields"><label class="field-label"><span class="sr-only">Дата</span><input id="exercise-log-date" type="date" required></label><label class="field-label"><span class="sr-only">Время</span><input id="exercise-log-time" type="time" required></label></div>
+            <div class="date-time-fields"><label class="field-label"><span class="sr-only">Дата</span><input id="exercise-log-date" type="date" required></label></div>
             <div class="record-plan-day" hidden><label class="field-label">День недели<select id="plan-target-day"></select></label></div>
             <div class="section-head sets-title"><h3>Подходы</h3><button type="button" id="exercise-log-add-set" class="add-set-inline" aria-label="Добавить подход">＋</button></div>
             <div id="exercise-log-sets" class="sets detail-sets"></div>
@@ -140,7 +140,6 @@
     <form id="workout-form">
       <div class="dialog-head"><div><p class="eyebrow">ИСТОРИЯ</p><h2 id="workout-form-title">Записать тренировку</h2></div><button type="button" id="close-form" class="close" aria-label="Закрыть">×</button></div>
       <label class="field-label" for="workout-date">Дата</label><input id="workout-date" type="date" required>
-      <label class="field-label" for="workout-time">Время</label><input id="workout-time" type="time">
       <div id="exercises"></div>
       <button type="button" id="add-exercise" class="secondary">＋ Добавить упражнение</button>
       <button type="submit" class="primary save">Сохранить тренировку</button>
@@ -210,6 +209,6 @@
       </svg>
     </div>
   </template>
-  <script src="/static/app.js?v=23"></script>
+  <script src="/static/app.js?v=25"></script>
 </body>
 </html>

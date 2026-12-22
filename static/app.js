@@ -21,6 +21,7 @@ let savedProfile = null;
 let profileSaving = false;
 let profileLoading = null;
 let editingWorkoutId = null;
+let editingWorkoutTime = "";
 let restDeadline = 0;
 let historyWorkouts = [];
 let resultItems = [];
@@ -195,7 +196,6 @@ function selectLibraryExercise(exercise) {
   daySelect.value = String(planTargetDay);
   detail.hidden = false;
   document.querySelector("#exercise-log-date").value = dateForWeekday((new Date().getDay() + 6) % 7);
-  document.querySelector("#exercise-log-time").value = new Date().toTimeString().slice(0, 5);
   document.querySelector("#exercise-log-notes").value = "";
   document.querySelector("#exercise-log-superset").checked = false;
   document.querySelector("#exercise-log-error").textContent = "";
@@ -245,7 +245,7 @@ document.querySelector("#finish-exercise").addEventListener("click", async (even
   try {
     const response = await api("/api/workouts", { method: "POST", body: JSON.stringify({
       date: document.querySelector("#exercise-log-date").value,
-      time: document.querySelector("#exercise-log-time").value,
+      time: localClockTime(),
       exercises: [{
         name: selectedExercise.name,
         sets,
@@ -373,8 +373,22 @@ function renderWeeklyPlan() {
   for (const item of items) {
     const row = document.createElement("div");
     row.className = "planned-exercise";
-    row.innerHTML = `<span>${escapeHtml(item.name)}</span><button type="button" aria-label="Убрать ${escapeHtml(item.name)} из плана" ${planEditMode ? "" : "hidden"}>×</button>`;
-    row.querySelector("button").addEventListener("click", () => deletePlanExercise(item.id));
+    const category = exerciseCategories.find((group) => group.id === item.category);
+    const exercise = category?.exercises.find((entry) => entry.name === item.name);
+    const visual = document.createElement("span");
+    visual.className = "planned-exercise-visual";
+    if (exercise && !exercise.custom) visual.append(exerciseArtwork(exercise, exercise.muscles || []));
+    else if (category) visual.append(categoryArtwork(category));
+    const name = document.createElement("span");
+    name.className = "planned-exercise-name";
+    name.textContent = item.name;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", `Убрать ${item.name} из плана`);
+    remove.hidden = !planEditMode;
+    remove.addEventListener("click", () => deletePlanExercise(item.id));
+    row.append(visual, name, remove);
     list.append(row);
   }
   if (items.length) {
@@ -755,6 +769,11 @@ function dateForWeekday(weekday) {
   return new Date(date.getTime() - offset * 60_000).toISOString().slice(0, 10);
 }
 
+function localClockTime() {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+}
+
 function openWorkoutForm({ weekday = null, planned = [], workout = null } = {}) {
   entryStartedAt = Date.now();
   editingWorkoutId = workout?.id ?? null;
@@ -765,7 +784,7 @@ function openWorkoutForm({ weekday = null, planned = [], workout = null } = {}) 
   exerciseList.replaceChildren();
   document.querySelector("#workout-error").textContent = "";
   document.querySelector("#workout-date").value = workout?.date || (weekday === null ? dateForWeekday((new Date().getDay() + 6) % 7) : dateForWeekday(weekday));
-  document.querySelector("#workout-time").value = workout?.time || "";
+  editingWorkoutTime = workout?.time || "";
   if (!dialog.open) { dialog.prepend(restTimer); dialog.showModal(); }
   if (workout) workout.exercises.forEach((item) => {
       const category = exerciseCategories.find((group) => group.exercises.some((exercise) => exercise.name === item.name));
@@ -834,7 +853,7 @@ document.querySelector("#workout-form").addEventListener("submit", async (event)
   submit.disabled = true;
   try {
     const path = editingWorkoutId === null ? "/api/workouts" : `/api/workouts/${editingWorkoutId}`;
-    const response = await api(path, { method: editingWorkoutId === null ? "POST" : "PUT", body: JSON.stringify({ date: document.querySelector("#workout-date").value, time: document.querySelector("#workout-time").value, exercises }) });
+    const response = await api(path, { method: editingWorkoutId === null ? "POST" : "PUT", body: JSON.stringify({ date: document.querySelector("#workout-date").value, time: editingWorkoutId === null ? localClockTime() : editingWorkoutTime, exercises }) });
     if (editingWorkoutId === null && [...exerciseList.querySelectorAll(".complete-set")].some((button) => !button.classList.contains("completed"))) startTimer();
     const wasEditing = editingWorkoutId !== null;
     document.querySelector("#workout-error").textContent = "";

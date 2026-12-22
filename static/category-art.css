@@ -96,3 +96,26 @@
   object-fit: contain;
 }
 .library-exercise-copy strong { font-size: 15px; }
+
+.plan-exercises .planned-exercise {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 8px 12px 8px 8px;
+}
+.planned-exercise-visual {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 66px;
+  overflow: hidden;
+}
+.planned-exercise-visual .exercise-artwork img,
+.planned-exercise-visual .category-anatomy img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: none;
+  border-radius: 0;
+}
+.planned-exercise-name { font: 700 14px/1.3 Manrope, sans-serif; }
